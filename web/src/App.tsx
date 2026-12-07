@@ -1,33 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
-
-// Base da API. A porta 8001 é a que o Laravel do Treino+ usa
-// (a 8000 fica pro sistema da clínica). Depois dá pra mover isso pra um .env do Vite.
-const API_BASE = 'http://localhost:8001'
-
-// Tipos do que a IA devolve — espelham o JSON pedido no prompt do back.
-type Exercicio = {
-  nome: string
-  series: number
-  repeticoes: string
-  descanso: string
-}
-type Dia = {
-  nome: string
-  foco: string
-  exercicios: Exercicio[]
-}
-type Plano = {
-  titulo: string
-  dias: Dia[]
-}
-
-type Form = {
-  goal: string
-  days_per_week: number
-  level: string
-  equipment: string
-}
+import { api } from './api'
+import { MeusTreinos } from './components/MeusTreinos'
+import type { Form, Plano, PlanoSalvo } from './types'
+import { DIAS_SEMANA, nomeDoDia } from './types'
 
 const OBJETIVOS = [
   { v: 'hipertrofia', l: 'Hipertrofia (ganhar massa)' },
@@ -46,41 +22,91 @@ const EQUIPAMENTOS = [
   { v: 'casa_sem_equipamento', l: 'Casa, sem equipamento' },
 ]
 
+const mensagem = (err: unknown) => (err instanceof Error ? err.message : 'Erro inesperado.')
+
 function App() {
   const [form, setForm] = useState<Form>({
     goal: 'hipertrofia',
-    days_per_week: 4,
     level: 'iniciante',
     equipment: 'academia_completa',
+    weekdays: [1, 3, 5],
   })
   const [plano, setPlano] = useState<Plano | null>(null)
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  // id do plano exibido, se ele já estiver no banco (null = recém-gerado, ainda não salvo)
+  const [salvoId, setSalvoId] = useState<number | null>(null)
+  const [planos, setPlanos] = useState<PlanoSalvo[]>([])
+
+  // Carrega a lista uma vez, quando a tela abre.
+  useEffect(() => {
+    api.listarPlanos().then(setPlanos).catch((err) => setErro(mensagem(err)))
+  }, [])
+
+  function alternarDia(dia: number) {
+    const marcados = form.weekdays.includes(dia)
+      ? form.weekdays.filter((d) => d !== dia)
+      : [...form.weekdays, dia].sort((a, b) => a - b)
+    setForm({ ...form, weekdays: marcados })
+  }
 
   async function gerarTreino(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     setErro(null)
     setPlano(null)
+    setSalvoId(null)
 
     try {
-      const resp = await fetch(`${API_BASE}/api/plan/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(form),
-      })
-
-      const data = await resp.json()
-
-      if (!resp.ok) {
-        throw new Error(data.error ?? 'Erro ao gerar o treino.')
-      }
-
-      setPlano(data as Plano)
+      setPlano(await api.gerarPlano(form))
     } catch (err) {
-      setErro(err instanceof Error ? err.message : 'Erro inesperado.')
+      setErro(mensagem(err))
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function salvarTreino() {
+    if (!plano) return
+    setSalvando(true)
+    setErro(null)
+
+    try {
+      const salvo = await api.salvarPlano(form, plano)
+      setSalvoId(salvo.id)
+      setPlanos([salvo, ...planos]) // entra no topo da lista sem precisar buscar tudo de novo
+    } catch (err) {
+      setErro(mensagem(err))
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  async function abrirTreino(id: number) {
+    setErro(null)
+    try {
+      // A lista não traz os exercícios (resposta leve); o detalhe busca o plano completo.
+      const completo = await api.buscarPlano(id)
+      setPlano(completo)
+      setSalvoId(completo.id)
+    } catch (err) {
+      setErro(mensagem(err))
+    }
+  }
+
+  async function excluirTreino(id: number) {
+    if (!window.confirm('Excluir este treino? Não dá para desfazer.')) return
+    setErro(null)
+    try {
+      await api.excluirPlano(id)
+      setPlanos(planos.filter((p) => p.id !== id))
+      if (salvoId === id) {
+        setPlano(null)
+        setSalvoId(null)
+      }
+    } catch (err) {
+      setErro(mensagem(err))
     }
   }
 
@@ -91,6 +117,13 @@ function App() {
         <p>Monte seu treino com IA</p>
       </header>
 
+      <MeusTreinos
+        planos={planos}
+        abertoId={salvoId}
+        onAbrir={abrirTreino}
+        onExcluir={excluirTreino}
+      />
+
       <form className="card form" onSubmit={gerarTreino}>
         <label>
           Objetivo
@@ -100,18 +133,6 @@ function App() {
           >
             {OBJETIVOS.map((o) => (
               <option key={o.v} value={o.v}>{o.l}</option>
-            ))}
-          </select>
-        </label>
-
-        <label>
-          Dias por semana
-          <select
-            value={form.days_per_week}
-            onChange={(e) => setForm({ ...form, days_per_week: Number(e.target.value) })}
-          >
-            {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-              <option key={n} value={n}>{n}</option>
             ))}
           </select>
         </label>
@@ -140,7 +161,24 @@ function App() {
           </select>
         </label>
 
-        <button type="submit" disabled={loading}>
+        <fieldset className="weekdays">
+          <legend>Dias de treino ({form.weekdays.length}x por semana)</legend>
+          <div className="weekdays-lista">
+            {DIAS_SEMANA.map((d) => (
+              <button
+                type="button" // type="button": senão o clique submete o formulário
+                key={d.v}
+                className={form.weekdays.includes(d.v) ? 'weekday ativo' : 'weekday'}
+                aria-pressed={form.weekdays.includes(d.v)}
+                onClick={() => alternarDia(d.v)}
+              >
+                {d.curto}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <button type="submit" className="principal" disabled={loading || form.weekdays.length === 0}>
           {loading ? 'Gerando…' : 'Gerar treino'}
         </button>
       </form>
@@ -150,9 +188,21 @@ function App() {
       {plano && (
         <section className="resultado">
           <h2>{plano.titulo}</h2>
+
+          <div className="acoes">
+            {salvoId ? (
+              <span className="salvo">✓ Treino salvo</span>
+            ) : (
+              <button type="button" onClick={salvarTreino} disabled={salvando}>
+                {salvando ? 'Salvando…' : 'Salvar treino'}
+              </button>
+            )}
+          </div>
+
           <div className="dias">
             {plano.dias.map((dia, i) => (
               <div className="card dia" key={i}>
+                <span className="dia-semana">{nomeDoDia(dia.dia_semana)}</span>
                 <h3>{dia.nome}</h3>
                 <span className="foco">{dia.foco}</span>
                 <table>

@@ -1,6 +1,6 @@
 # Treino+ 🏋️
 
-Aplicação full-stack que monta e adapta treinos de academia com **IA**, com agenda de sessões e acompanhamento de progresso. Você informa seu objetivo, dias por semana, nível e equipamento disponível — e a IA gera um plano de treino semanal estruturado.
+Aplicação full-stack que monta e adapta treinos de academia com **IA**, com agenda de sessões e acompanhamento de progresso. Você informa seu objetivo, os dias da semana em que vai treinar, seu nível e o equipamento disponível — e a IA gera um plano de treino semanal estruturado.
 
 > Projeto pessoal de portfólio, em desenvolvimento ativo.
 
@@ -13,12 +13,14 @@ Aplicação full-stack que monta e adapta treinos de academia com **IA**, com ag
 ## ✨ Funcionalidades
 
 - **Onboarding** — objetivo (hipertrofia, força, emagrecimento, condicionamento), dias por semana, nível e equipamento.
+- **Dias da semana** — você escolhe em quais dias treina; a IA distribui os grupos musculares evitando repetir o mesmo grupo em dias consecutivos.
 - **Geração de treino com IA** — a partir dos parâmetros, o Google Gemini monta um plano semanal (dias, foco, exercícios, séries, repetições e descanso) em JSON estruturado.
+- **Meus treinos** — salve os planos gerados, abra e exclua depois (SQLite).
 
 ### Roadmap
 
 - [x] Onboarding + geração do treino com IA
-- [ ] Salvar o treino (persistência em banco)
+- [x] Salvar o treino (persistência em banco) + dias da semana
 - [ ] Agenda de sessões (calendário)
 - [ ] Registro de treino realizado (carga/reps)
 - [ ] Acompanhamento de progresso
@@ -41,7 +43,21 @@ Aplicação full-stack que monta e adapta treinos de academia com **IA**, com ag
 React (form)  ──POST /api/plan/generate──▶  Laravel  ──▶  GeminiService  ──▶  Google Gemini
      ▲                                                                              │
      └──────────────────────  plano em JSON  ◀──────────────────────────────────────┘
+
+React ("Salvar")  ──POST /api/plans──▶  Laravel (valida + transação)  ──▶  SQLite
 ```
+
+Endpoints:
+
+| Método | Rota | O que faz |
+|---|---|---|
+| POST | `/api/plan/generate` | Gera um plano com a IA (não grava) |
+| GET | `/api/plans` | Lista os planos salvos |
+| POST | `/api/plans` | Salva um plano |
+| GET | `/api/plans/{id}` | Plano completo, com dias e exercícios |
+| DELETE | `/api/plans/{id}` | Exclui o plano (dias e exercícios em cascata) |
+
+Modelo de dados: `workout_plans` 1─N `plan_days` 1─N `plan_exercises`.
 
 Decisões de projeto:
 
@@ -50,6 +66,16 @@ Decisões de projeto:
 - **Validação no controller** — a entrada do formulário é validada antes de chegar na IA.
 - **Modelo configurável por variável de ambiente** (`GEMINI_MODEL`) — trocar de modelo é uma linha, sem mexer no código.
 - **`responseMimeType: application/json`** — força a IA a responder em JSON estruturado, consumido diretamente pelo front.
+- **A saída da IA é validada antes de chegar ao front** — JSON válido não significa JSON no formato certo. Se a IA devolver um dia a menos ou um campo faltando, o back recusa em vez de propagar lixo.
+- **Tabelas normalizadas, não uma coluna JSON** — o registro de treino realizado (próximo passo) precisa apontar para um exercício específico via chave estrangeira.
+- **Dia da semana atribuído pelo código, não pela IA** — regra determinística não precisa de modelo de linguagem.
+- **"Salvar" valida tudo de novo** — o plano volta do navegador, e o back não confia no que vem do cliente. A gravação é feita numa transação (tudo ou nada).
+- **API Resource separa o banco do contrato JSON** — colunas em inglês, API em português; renomear uma coluna não quebra o front.
+- **Retry só em 503, nunca em 429** — 503 é sobrecarga momentânea; 429 é cota estourada, repetir só desperdiça.
+
+### Limitações conhecidas
+
+- **Sem autenticação ainda** — todos os planos salvos são visíveis para qualquer usuário da instância. Login está planejado antes do deploy.
 
 ---
 
@@ -72,8 +98,9 @@ Adicione ao final do `.env`:
 GEMINI_API_KEY=sua_chave_aqui
 GEMINI_MODEL=gemini-3.5-flash-lite
 ```
-Suba o servidor:
+Crie as tabelas e suba o servidor:
 ```bash
+php artisan migrate
 php artisan serve --port=8001
 ```
 
@@ -85,6 +112,17 @@ npm run dev
 ```
 
 Acesse o endereço que o Vite mostrar (ex.: `http://localhost:5173`), preencha o formulário e gere seu treino.
+
+---
+
+## 🧪 Testes
+
+```bash
+cd api
+php artisan test
+```
+
+Os testes não chamam o Gemini de verdade: `Http::fake()` simula as respostas da IA (incluindo formato inválido e cota estourada) e `Http::preventStrayRequests()` garante que nenhuma requisição real escape. O banco de teste é SQLite em memória, recriado a cada teste.
 
 ---
 

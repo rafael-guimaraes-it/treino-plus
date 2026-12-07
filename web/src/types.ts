@@ -1,0 +1,52 @@
+// Tipos compartilhados — espelham o contrato JSON da API (WorkoutPlanResource no Laravel).
+
+export type Exercicio = {
+  nome: string
+  series: number
+  repeticoes: string
+  descanso: string
+}
+
+export type Dia = {
+  dia_semana: number // ISO: 1 = segunda ... 7 = domingo
+  nome: string
+  foco: string
+  exercicios: Exercicio[]
+}
+
+export type Plano = {
+  titulo: string
+  dias: Dia[]
+}
+
+// Plano que já está no banco: ganha id e data.
+export type PlanoSalvo = Plano & {
+  id: number
+  goal: string
+  level: string
+  equipment: string
+  criado_em: string
+}
+
+export type Params = {
+  goal: string
+  level: string
+  equipment: string
+}
+
+export type Form = Params & {
+  weekdays: number[]
+}
+
+export const DIAS_SEMANA = [
+  { v: 1, curto: 'Seg', longo: 'Segunda' },
+  { v: 2, curto: 'Ter', longo: 'Terça' },
+  { v: 3, curto: 'Qua', longo: 'Quarta' },
+  { v: 4, curto: 'Qui', longo: 'Quinta' },
+  { v: 5, curto: 'Sex', longo: 'Sexta' },
+  { v: 6, curto: 'Sáb', longo: 'Sábado' },
+  { v: 7, curto: 'Dom', longo: 'Domingo' },
+]
+
+export const nomeDoDia = (n: number) => DIAS_SEMANA.find((d) => d.v === n)?.longo ?? ''
+export const nomeCurtoDoDia = (n: number) => DIAS_SEMANA.find((d) => d.v === n)?.curto ?? ''

@@ -2,45 +2,165 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StorePlanRequest;
+use App\Http\Resources\WorkoutPlanResource;
+use App\Models\WorkoutPlan;
 use App\Services\GeminiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 
 class PlanController extends Controller
 {
+    private const DIAS_SEMANA = [
+        1 => 'segunda', 2 => 'terça', 3 => 'quarta', 4 => 'quinta',
+        5 => 'sexta', 6 => 'sábado', 7 => 'domingo',
+    ];
+
+    /**
+     * Gera um plano com a IA. NÃO grava nada: quem decide salvar é o usuário.
+     */
     public function generate(Request $request, GeminiService $gemini): JsonResponse
     {
-        // 1) Valida a entrada vinda do formulário do front.
+        // 1) Valida a entrada. "weekdays" substitui o antigo days_per_week:
+        //    a quantidade de dias passa a ser derivada dos dias escolhidos.
         $data = $request->validate([
-            'goal' => 'required|string|in:hipertrofia,forca,emagrecimento,condicionamento',
-            'days_per_week' => 'required|integer|min:1|max:7',
-            'level' => 'required|string|in:iniciante,intermediario,avancado',
-            'equipment' => 'required|string|in:academia_completa,halteres,casa_sem_equipamento',
+            ...StorePlanRequest::paramRules(),
+            'weekdays' => 'required|array|min:1|max:7',
+            'weekdays.*' => 'required|integer|between:1,7|distinct',
         ]);
 
-        // 2) Monta o prompt e chama a IA.
+        $weekdays = collect($data['weekdays'])->map(fn ($d) => (int) $d)->sort()->values()->all();
+
+        // 2) Chama a IA. O erro detalhado vai pro log; o cliente recebe mensagem genérica
+        //    (o corpo cru da resposta do Gemini não é algo para expor no navegador).
         try {
-            $plan = $gemini->generateJson($this->buildPrompt($data));
+            $plan = $gemini->generateJson($this->buildPrompt($data, $weekdays));
         } catch (\Throwable $e) {
-            return response()->json(['error' => $e->getMessage()], 502);
+            Log::error('Falha ao gerar plano com o Gemini', ['erro' => $e->getMessage()]);
+
+            return response()->json(['error' => 'Não foi possível gerar o treino agora. Tente novamente.'], 502);
         }
 
-        // 3) Devolve o plano pro front.
+        // 3) Valida a SAÍDA da IA antes de entregar ao front.
+        $plan = $this->normalize($plan);
+        $validator = Validator::make($plan, StorePlanRequest::planStructureRules());
+
+        if ($validator->fails() || count($plan['dias']) !== count($weekdays)) {
+            Log::warning('Gemini devolveu plano fora do formato', [
+                'erros' => $validator->errors()->all(),
+                'plano' => $plan,
+            ]);
+
+            return response()->json(['error' => 'A IA devolveu um treino em formato inesperado. Tente gerar de novo.'], 502);
+        }
+
+        // 4) Associa cada dia de treino a um dia da semana, em ordem (Dia A → 1º dia escolhido).
+        //    Isso é feito no código, não pela IA: é regra determinística, não precisa de "criatividade".
+        foreach ($plan['dias'] as $i => &$dia) {
+            $dia['dia_semana'] = $weekdays[$i];
+        }
+        unset($dia);
+
         return response()->json($plan);
     }
 
-    private function buildPrompt(array $data): string
+    /** Lista os planos salvos (sem exercícios, só o resumo). */
+    public function index()
     {
-        $dias = $data['days_per_week'];
+        $plans = WorkoutPlan::with('days')->latest()->get();
+
+        return WorkoutPlanResource::collection($plans);
+    }
+
+    /** Salva um plano. Tudo ou nada: se um exercício falhar, nenhum dia fica gravado pela metade. */
+    public function store(StorePlanRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+
+        $plan = DB::transaction(function () use ($data) {
+            $plan = WorkoutPlan::create([
+                'title' => $data['titulo'],
+                'goal' => $data['goal'],
+                'level' => $data['level'],
+                'equipment' => $data['equipment'],
+            ]);
+
+            foreach ($data['dias'] as $i => $dia) {
+                $day = $plan->days()->create([
+                    'weekday' => $dia['dia_semana'],
+                    'position' => $i,
+                    'name' => $dia['nome'],
+                    'focus' => $dia['foco'],
+                ]);
+
+                foreach ($dia['exercicios'] as $j => $ex) {
+                    $day->exercises()->create([
+                        'position' => $j,
+                        'name' => $ex['nome'],
+                        'sets' => $ex['series'],
+                        'reps' => $ex['repeticoes'],
+                        'rest' => $ex['descanso'],
+                    ]);
+                }
+            }
+
+            return $plan;
+        });
+
+        return (new WorkoutPlanResource($plan->load('days.exercises')))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    /** Um plano completo, com dias e exercícios. */
+    public function show(WorkoutPlan $plan): WorkoutPlanResource
+    {
+        return new WorkoutPlanResource($plan->load('days.exercises'));
+    }
+
+    public function destroy(WorkoutPlan $plan): Response
+    {
+        $plan->delete(); // dias e exercícios caem junto pelo cascadeOnDelete
+
+        return response()->noContent();
+    }
+
+    /**
+     * Pequenas correções de tipo na saída da IA (ex.: "repeticoes": 10 em vez de "10").
+     * Barato de consertar aqui — e evita gastar cota gerando de novo por causa de um tipo.
+     */
+    private function normalize(array $plan): array
+    {
+        foreach ($plan['dias'] ?? [] as $i => $dia) {
+            foreach ($dia['exercicios'] ?? [] as $j => $ex) {
+                foreach (['repeticoes', 'descanso'] as $campo) {
+                    if (isset($ex[$campo]) && is_numeric($ex[$campo])) {
+                        $plan['dias'][$i]['exercicios'][$j][$campo] = (string) $ex[$campo];
+                    }
+                }
+            }
+        }
+
+        return $plan;
+    }
+
+    private function buildPrompt(array $data, array $weekdays): string
+    {
+        $dias = count($weekdays);
+        $nomes = implode(', ', array_map(fn ($d) => self::DIAS_SEMANA[$d], $weekdays));
 
         return <<<PROMPT
         Você é um personal trainer experiente. Monte um plano de treino semanal.
 
         Parâmetros do aluno:
         - Objetivo: {$data['goal']}
-        - Dias por semana: {$dias}
         - Nível: {$data['level']}
         - Equipamento disponível: {$data['equipment']}
+        - Dias de treino, em ordem: {$nomes} ({$dias} dias)
 
         Responda SOMENTE com um JSON válido, exatamente neste formato:
         {
@@ -57,7 +177,9 @@ class PlanController extends Controller
         }
 
         Regras:
-        - Gere exatamente {$dias} dias de treino.
+        - Gere exatamente {$dias} dias de treino, na mesma ordem dos dias da semana informados.
+        - Considere a recuperação muscular: em dias da semana consecutivos, evite treinar
+          o mesmo grupo muscular principal.
         - Use apenas exercícios compatíveis com o equipamento informado.
         - "series" deve ser um número; "repeticoes" e "descanso" são textos.
         PROMPT;
