@@ -1,6 +1,7 @@
 // Tipos compartilhados — espelham o contrato JSON da API (WorkoutPlanResource no Laravel).
 
 export type Exercicio = {
+  id?: number // só existe depois de salvo
   nome: string
   series: number
   repeticoes: string
@@ -8,6 +9,7 @@ export type Exercicio = {
 }
 
 export type Dia = {
+  id?: number // só existe depois de salvo
   dia_semana: number // ISO: 1 = segunda ... 7 = domingo
   nome: string
   foco: string
@@ -26,6 +28,23 @@ export type PlanoSalvo = Plano & {
   level: string
   equipment: string
   criado_em: string
+}
+
+// Uma sessão = o treino de um dia do plano numa data.
+export type ExercicioSessao = {
+  id: number
+  nome: string
+  series: number
+  repeticoes: string
+  feito: boolean
+}
+
+export type Sessao = {
+  id: number
+  plan_day_id: number | null
+  dia_nome: string
+  data_sessao: string // YYYY-MM-DD
+  exercicios: ExercicioSessao[]
 }
 
 export type Params = {
@@ -50,3 +69,14 @@ export const DIAS_SEMANA = [
 
 export const nomeDoDia = (n: number) => DIAS_SEMANA.find((d) => d.v === n)?.longo ?? ''
 export const nomeCurtoDoDia = (n: number) => DIAS_SEMANA.find((d) => d.v === n)?.curto ?? ''
+
+// Data LOCAL no formato YYYY-MM-DD. Não usar toISOString(): ela converte pra UTC,
+// e às 22h em São Paulo já seria "amanhã".
+export function hojeLocal(): string {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+// getDay() do JS: 0 = domingo. Convertido para ISO (1 = segunda ... 7 = domingo), igual ao back.
+export const diaDaSemanaHoje = () => ((new Date().getDay() + 6) % 7) + 1

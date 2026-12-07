@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\PlanController;
+use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
 // Gera com a IA (não grava).
@@ -8,3 +9,9 @@ Route::post('/plan/generate', [PlanController::class, 'generate']);
 
 // CRUD dos planos salvos: GET /plans, POST /plans, GET /plans/{plan}, DELETE /plans/{plan}
 Route::apiResource('plans', PlanController::class)->only(['index', 'store', 'show', 'destroy']);
+
+// Sessões de treino (o treino de um dia do plano, numa data).
+Route::post('/plan-days/{day}/sessions', [SessionController::class, 'start']);
+Route::get('/sessions/{session}', [SessionController::class, 'show']);
+Route::patch('/sessions/{session}/exercises/{exercise}', [SessionController::class, 'updateExercise'])
+    ->scopeBindings();

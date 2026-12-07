@@ -21,4 +21,9 @@ class PlanDay extends Model
     {
         return $this->hasMany(PlanExercise::class)->orderBy('position');
     }
+
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(WorkoutSession::class);
+    }
 }

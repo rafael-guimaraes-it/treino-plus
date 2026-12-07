@@ -16,13 +16,14 @@ Aplicação full-stack que monta e adapta treinos de academia com **IA**, com ag
 - **Dias da semana** — você escolhe em quais dias treina; a IA distribui os grupos musculares evitando repetir o mesmo grupo em dias consecutivos.
 - **Geração de treino com IA** — a partir dos parâmetros, o Google Gemini monta um plano semanal (dias, foco, exercícios, séries, repetições e descanso) em JSON estruturado.
 - **Meus treinos** — salve os planos gerados, abra e exclua depois (SQLite).
+- **Treinar hoje** — abre a sessão do dia e marca cada exercício como feito; os checks ficam salvos (dá pra recarregar a página no meio do treino).
 
 ### Roadmap
 
 - [x] Onboarding + geração do treino com IA
 - [x] Salvar o treino (persistência em banco) + dias da semana
 - [ ] Agenda de sessões (calendário)
-- [ ] Registro de treino realizado (carga/reps)
+- [ ] Registro de treino realizado — ✅ sessão com check por exercício · ⏳ carga/reps
 - [ ] Acompanhamento de progresso
 - [ ] IA adaptar a progressão de carga com base no histórico
 
@@ -56,8 +57,17 @@ Endpoints:
 | POST | `/api/plans` | Salva um plano |
 | GET | `/api/plans/{id}` | Plano completo, com dias e exercícios |
 | DELETE | `/api/plans/{id}` | Exclui o plano (dias e exercícios em cascata) |
+| POST | `/api/plan-days/{id}/sessions` | Começa ou retoma o treino de um dia numa data |
+| GET | `/api/sessions/{id}` | Sessão com os exercícios e o que já foi feito |
+| PATCH | `/api/sessions/{id}/exercises/{id}` | Marca/desmarca um exercício como feito |
 
-Modelo de dados: `workout_plans` 1─N `plan_days` 1─N `plan_exercises`.
+Modelo de dados:
+
+```
+workout_plans 1─N plan_days 1─N plan_exercises        (o plano: modelo que se repete)
+                      │
+                      1─N workout_sessions 1─N session_exercises   (o que de fato foi feito, por data)
+```
 
 Decisões de projeto:
 
@@ -71,6 +81,11 @@ Decisões de projeto:
 - **Dia da semana atribuído pelo código, não pela IA** — regra determinística não precisa de modelo de linguagem.
 - **"Salvar" valida tudo de novo** — o plano volta do navegador, e o back não confia no que vem do cliente. A gravação é feita numa transação (tudo ou nada).
 - **API Resource separa o banco do contrato JSON** — colunas em inglês, API em português; renomear uma coluna não quebra o front.
+- **Plano ≠ sessão** — o plano é o modelo semanal; a sessão é o treino de uma data. "Feito" é da sessão, não do exercício do plano (senão ficaria marcado para sempre).
+- **Snapshot no histórico** — a sessão copia nome, séries e reps do exercício e a chave para o plano é `nullOnDelete`: excluir ou mudar o plano não apaga nem altera o que já foi treinado.
+- **Iniciar sessão é idempotente** — mesmo dia + mesma data devolve a mesma sessão (índice único no banco). "Treinar hoje" também serve para continuar.
+- **A data vem do cliente** — o servidor roda em UTC; às 22h em São Paulo já é "amanhã" lá.
+- **Check otimista** — o checkbox muda na hora e desfaz se o back falhar.
 - **Retry só em 503, nunca em 429** — 503 é sobrecarga momentânea; 429 é cota estourada, repetir só desperdiça.
 
 ### Limitações conhecidas

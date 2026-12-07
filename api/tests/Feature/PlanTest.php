@@ -6,6 +6,7 @@ use App\Models\WorkoutPlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Tests\TestCase;
 
 /**
@@ -146,6 +147,37 @@ class PlanTest extends TestCase
             ->assertJson(['error' => 'Não foi possível gerar o treino agora. Tente novamente.']);
 
         Http::assertSentCount(1); // sem retry em 429
+    }
+
+    public function test_tenta_de_novo_uma_vez_quando_o_gemini_esta_sobrecarregado_503(): void
+    {
+        Sleep::fake(); // pula os 2s de espera, mas registra que ela aconteceu
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push('sobrecarregado', 503)
+                ->push(['candidates' => [['content' => ['parts' => [['text' => json_encode($this->planoDaIa(1))]]]]]]),
+        ]);
+
+        $this->postJson('/api/plan/generate', [...$this->params(), 'weekdays' => [1]])->assertOk();
+
+        Http::assertSentCount(2);
+        Sleep::assertSleptTimes(1);
+    }
+
+    public function test_desiste_depois_de_dois_503_seguidos(): void
+    {
+        Sleep::fake();
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push('sobrecarregado', 503)
+                ->push('sobrecarregado', 503),
+        ]);
+
+        $this->postJson('/api/plan/generate', [...$this->params(), 'weekdays' => [1]])->assertStatus(502);
+
+        Http::assertSentCount(2); // 1 tentativa + 1 retry, e para
     }
 
     // ---------- salvar / listar / ver / excluir ----------

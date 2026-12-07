@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use RuntimeException;
 
 class GeminiService
@@ -45,7 +46,9 @@ class GeminiService
 
             // Só 503 (sobrecarga temporária) vale a pena repetir.
             if ($response->status() === 503 && $tentativa < $maxTentativas) {
-                usleep(2_000_000); // 2 segundos
+                // Sleep do Laravel em vez de usleep(): nos testes, Sleep::fake()
+                // pula a espera e ainda deixa conferir que ela aconteceu.
+                Sleep::for(2)->seconds();
                 continue;
             }
 

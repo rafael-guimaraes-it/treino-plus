@@ -22,11 +22,13 @@ class WorkoutPlanResource extends JsonResource
             'equipment' => $this->equipment,
             'criado_em' => $this->created_at?->toIso8601String(),
             'dias' => $this->whenLoaded('days', fn () => $this->days->map(fn ($day) => [
+                'id' => $day->id, // necessário para iniciar uma sessão desse dia
                 'dia_semana' => $day->weekday,
                 'nome' => $day->name,
                 'foco' => $day->focus,
                 'exercicios' => $day->relationLoaded('exercises')
                     ? $day->exercises->map(fn ($ex) => [
+                        'id' => $ex->id,
                         'nome' => $ex->name,
                         'series' => $ex->sets,
                         'repeticoes' => $ex->reps,

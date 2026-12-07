@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import { api } from './api'
+import { DiaTreino } from './components/DiaTreino'
 import { MeusTreinos } from './components/MeusTreinos'
-import type { Form, Plano, PlanoSalvo } from './types'
-import { DIAS_SEMANA, nomeDoDia } from './types'
+import type { Form, Plano, PlanoSalvo, Sessao } from './types'
+import { DIAS_SEMANA, diaDaSemanaHoje, hojeLocal } from './types'
 
 const OBJETIVOS = [
   { v: 'hipertrofia', l: 'Hipertrofia (ganhar massa)' },
@@ -38,6 +39,9 @@ function App() {
   // id do plano exibido, se ele já estiver no banco (null = recém-gerado, ainda não salvo)
   const [salvoId, setSalvoId] = useState<number | null>(null)
   const [planos, setPlanos] = useState<PlanoSalvo[]>([])
+  // Sessões abertas, indexadas pelo id do dia do plano.
+  const [sessoes, setSessoes] = useState<Record<number, Sessao>>({})
+  const [iniciandoDia, setIniciandoDia] = useState<number | null>(null)
 
   // Carrega a lista uma vez, quando a tela abre.
   useEffect(() => {
@@ -57,6 +61,7 @@ function App() {
     setErro(null)
     setPlano(null)
     setSalvoId(null)
+    setSessoes({})
 
     try {
       setPlano(await api.gerarPlano(form))
@@ -74,6 +79,7 @@ function App() {
 
     try {
       const salvo = await api.salvarPlano(form, plano)
+      setPlano(salvo) // a versão salva tem os ids dos dias, necessários pra treinar
       setSalvoId(salvo.id)
       setPlanos([salvo, ...planos]) // entra no topo da lista sem precisar buscar tudo de novo
     } catch (err) {
@@ -90,7 +96,47 @@ function App() {
       const completo = await api.buscarPlano(id)
       setPlano(completo)
       setSalvoId(completo.id)
+      setSessoes({})
     } catch (err) {
+      setErro(mensagem(err))
+    }
+  }
+
+  async function treinarHoje(diaId: number) {
+    setErro(null)
+    setIniciandoDia(diaId)
+    try {
+      const sessao = await api.iniciarSessao(diaId, hojeLocal())
+      setSessoes((atual) => ({ ...atual, [diaId]: sessao }))
+    } catch (err) {
+      setErro(mensagem(err))
+    } finally {
+      setIniciandoDia(null)
+    }
+  }
+
+  // Atualização otimista: o check aparece na hora e o pedido vai pro back em seguida.
+  // Se o back falhar, desfaz. No meio do treino, esperar a rede a cada clique seria irritante.
+  async function marcarExercicio(diaId: number, exercicioId: number, feito: boolean) {
+    const sessao = sessoes[diaId]
+    if (!sessao) return
+
+    const aplicar = (valor: boolean) =>
+      setSessoes((atual) => ({
+        ...atual,
+        [diaId]: {
+          ...atual[diaId],
+          exercicios: atual[diaId].exercicios.map((ex) =>
+            ex.id === exercicioId ? { ...ex, feito: valor } : ex,
+          ),
+        },
+      }))
+
+    aplicar(feito)
+    try {
+      await api.marcarExercicio(sessao.id, exercicioId, feito)
+    } catch (err) {
+      aplicar(!feito)
       setErro(mensagem(err))
     }
   }
@@ -200,33 +246,20 @@ function App() {
           </div>
 
           <div className="dias">
-            {plano.dias.map((dia, i) => (
-              <div className="card dia" key={i}>
-                <span className="dia-semana">{nomeDoDia(dia.dia_semana)}</span>
-                <h3>{dia.nome}</h3>
-                <span className="foco">{dia.foco}</span>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Exercício</th>
-                      <th>Séries</th>
-                      <th>Reps</th>
-                      <th>Descanso</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {dia.exercicios.map((ex, j) => (
-                      <tr key={j}>
-                        <td>{ex.nome}</td>
-                        <td>{ex.series}</td>
-                        <td>{ex.repeticoes}</td>
-                        <td>{ex.descanso}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ))}
+            {plano.dias.map((dia, i) => {
+              const diaId = dia.id
+              return (
+                <DiaTreino
+                  key={diaId ?? i}
+                  dia={dia}
+                  ehHoje={dia.dia_semana === diaDaSemanaHoje()}
+                  sessao={diaId ? sessoes[diaId] : undefined}
+                  iniciando={iniciandoDia === diaId}
+                  onTreinar={diaId ? () => treinarHoje(diaId) : undefined}
+                  onMarcar={(exId, feito) => diaId && marcarExercicio(diaId, exId, feito)}
+                />
+              )
+            })}
           </div>
         </section>
       )}

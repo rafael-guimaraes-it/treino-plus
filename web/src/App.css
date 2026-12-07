@@ -230,6 +230,64 @@
   font-size: 0.85rem;
 }
 
+/* Sessão de treino */
+.dia.hoje {
+  border-color: #14b8a6;
+}
+.dia-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.badge-hoje {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #14b8a6;
+  color: #04201c;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.treinar {
+  background: #14b8a6;
+  color: #04201c;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.treinar:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.progresso {
+  font-size: 0.85rem;
+  color: #c3c8d2;
+}
+.progresso.completo {
+  color: #5eead4;
+  font-weight: 700;
+}
+.dia th.check,
+.dia td.check {
+  width: 32px;
+  padding-right: 0;
+}
+.dia td.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #14b8a6;
+  cursor: pointer;
+}
+.dia tr.feito td:not(.check) {
+  color: #6b7280;
+  text-decoration: line-through;
+}
+
 @media (max-width: 560px) {
   .form {
     grid-template-columns: 1fr;

@@ -1,6 +1,6 @@
 // Todas as chamadas HTTP num lugar só. Os componentes não sabem URL nem
 // formato de erro do Laravel — só chamam funções. Trocar a API = mexer aqui.
-import type { Form, Params, Plano, PlanoSalvo } from './types'
+import type { Form, Params, Plano, PlanoSalvo, Sessao } from './types'
 
 // Porta 8001: a 8000 é do sistema da clínica. Depois dá pra mover pra um .env do Vite.
 const API_BASE = 'http://localhost:8001/api'
@@ -39,4 +39,17 @@ export const api = {
   buscarPlano: (id: number) => request<{ data: PlanoSalvo }>(`/plans/${id}`).then((r) => r.data),
 
   excluirPlano: (id: number) => request<void>(`/plans/${id}`, { method: 'DELETE' }),
+
+  // Idempotente: mesmo dia + mesma data devolve a mesma sessão (com os checks já feitos).
+  iniciarSessao: (diaId: number, data: string) =>
+    request<{ data: Sessao }>(`/plan-days/${diaId}/sessions`, {
+      method: 'POST',
+      body: JSON.stringify({ date: data }),
+    }).then((r) => r.data),
+
+  marcarExercicio: (sessaoId: number, exercicioId: number, feito: boolean) =>
+    request<{ id: number; feito: boolean }>(`/sessions/${sessaoId}/exercises/${exercicioId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ feito }),
+    }),
 }
