@@ -40,7 +40,9 @@ class SessionTest extends TestCase
             ->assertJsonPath('data.dia_nome', 'Dia A')
             ->assertJsonCount(2, 'data.exercicios')
             ->assertJsonPath('data.exercicios.0.nome', 'Supino')
-            ->assertJsonPath('data.exercicios.0.feito', false);
+            ->assertJsonPath('data.exercicios.0.descanso', '60s')
+            ->assertJsonPath('data.exercicios.0.feito', false)
+            ->assertJsonPath('data.plano_id', fn ($id) => is_int($id));
     }
 
     public function test_iniciar_de_novo_no_mesmo_dia_retoma_a_mesma_sessao(): void
@@ -119,6 +121,8 @@ class SessionTest extends TestCase
         $this->getJson("/api/sessions/{$sessao['id']}")
             ->assertOk()
             ->assertJsonPath('data.plan_day_id', null)
+            ->assertJsonPath('data.plano_id', null)
+            ->assertJsonPath('data.exercicios.0.descanso', null)
             ->assertJsonPath('data.dia_nome', 'Dia A')
             ->assertJsonPath('data.exercicios.0.nome', 'Supino');
     }

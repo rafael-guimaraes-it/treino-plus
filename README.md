@@ -16,7 +16,9 @@ Aplicação full-stack que monta e adapta treinos de academia com **IA**, com ag
 - **Dias da semana** — você escolhe em quais dias treina; a IA distribui os grupos musculares evitando repetir o mesmo grupo em dias consecutivos.
 - **Geração de treino com IA** — a partir dos parâmetros, o Google Gemini monta um plano semanal (dias, foco, exercícios, séries, repetições e descanso) em JSON estruturado.
 - **Meus treinos** — salve os planos gerados, abra e exclua depois (SQLite).
-- **Treinar hoje** — abre a sessão do dia e marca cada exercício como feito; os checks ficam salvos (dá pra recarregar a página no meio do treino).
+- **Hoje** — a tela inicial mostra o treino do dia do plano em uso, a um toque de começar (ou o próximo treino, em dia de descanso).
+- **Plano em uso** — entre vários planos salvos, você escolhe qual está seguindo.
+- **Modo treino** — tela focada num dia só, pensada pro celular: marque cada exercício como feito; os checks ficam salvos (dá pra recarregar a página no meio do treino).
 
 ### Roadmap
 
@@ -31,7 +33,7 @@ Aplicação full-stack que monta e adapta treinos de academia com **IA**, com ag
 
 ## 🧱 Stack
 
-**Frontend:** React 19 · Vite · TypeScript
+**Frontend:** React 19 · Vite · TypeScript · React Router
 **Backend:** Laravel 12 · PHP 8.3
 **Banco:** SQLite
 **IA:** Google Gemini (API Generative Language)
@@ -57,9 +59,20 @@ Endpoints:
 | POST | `/api/plans` | Salva um plano |
 | GET | `/api/plans/{id}` | Plano completo, com dias e exercícios |
 | DELETE | `/api/plans/{id}` | Exclui o plano (dias e exercícios em cascata) |
+| POST | `/api/plans/{id}/activate` | Define o plano em uso (o que a tela Hoje mostra) |
 | POST | `/api/plan-days/{id}/sessions` | Começa ou retoma o treino de um dia numa data |
 | GET | `/api/sessions/{id}` | Sessão com os exercícios e o que já foi feito |
 | PATCH | `/api/sessions/{id}/exercises/{id}` | Marca/desmarca um exercício como feito |
+
+Telas (React Router):
+
+| Rota | Tela |
+|---|---|
+| `/` | Hoje — o treino do dia do plano em uso |
+| `/treinos` | Meus treinos |
+| `/treinos/novo` | Formulário → revisão → salvar |
+| `/treinos/:id` | O plano, com "Treinar" em cada dia |
+| `/sessoes/:id` | Modo treino |
 
 Modelo de dados:
 
@@ -86,6 +99,9 @@ Decisões de projeto:
 - **Iniciar sessão é idempotente** — mesmo dia + mesma data devolve a mesma sessão (índice único no banco). "Treinar hoje" também serve para continuar.
 - **A data vem do cliente** — o servidor roda em UTC; às 22h em São Paulo já é "amanhã" lá.
 - **Check otimista** — o checkbox muda na hora e desfaz se o back falhar.
+- **Um único plano ativo, garantido pelo banco** — índice único *parcial* (`WHERE is_active = 1`): vários planos inativos, nunca dois ativos, mesmo se algo passar por fora do código.
+- **Telas com URL própria (React Router), não abas em estado** — voltar e F5 funcionam, e o modo treino sobrevive ao celular recarregar a página.
+- **Rascunho da revisão no `sessionStorage`** — um F5 antes de salvar não perde o treino gerado (nem a cota gasta).
 - **Retry só em 503, nunca em 429** — 503 é sobrecarga momentânea; 429 é cota estourada, repetir só desperdiça.
 
 ### Limitações conhecidas

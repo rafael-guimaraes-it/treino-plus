@@ -17,6 +17,7 @@ class WorkoutPlanResource extends JsonResource
         return [
             'id' => $this->id,
             'titulo' => $this->title,
+            'ativo' => $this->is_active,
             'goal' => $this->goal,
             'level' => $this->level,
             'equipment' => $this->equipment,

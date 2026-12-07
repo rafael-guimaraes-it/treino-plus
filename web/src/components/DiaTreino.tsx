@@ -1,20 +1,15 @@
-import type { Dia, Sessao } from '../types'
+import type { Dia } from '../types'
 import { nomeDoDia } from '../types'
 
 type Props = {
   dia: Dia
-  ehHoje: boolean
-  sessao?: Sessao
-  iniciando: boolean
-  onTreinar?: () => void // ausente = plano ainda não salvo, não dá pra treinar
-  onMarcar: (exercicioId: number, feito: boolean) => void
+  ehHoje?: boolean
+  iniciando?: boolean
+  onTreinar?: () => void // ausente = plano ainda não salvo (revisão), sem botão
 }
 
-// Um card de dia do plano. Sem sessão: mostra o plano.
-// Com sessão: mesma tabela, com um checkbox por exercício.
-export function DiaTreino({ dia, ehHoje, sessao, iniciando, onTreinar, onMarcar }: Props) {
-  const feitos = sessao?.exercicios.filter((e) => e.feito).length ?? 0
-
+// Card de um dia do plano. Só exibe — marcar exercício é no modo treino (/sessoes/:id).
+export function DiaTreino({ dia, ehHoje = false, iniciando = false, onTreinar }: Props) {
   return (
     <div className={ehHoje ? 'card dia hoje' : 'card dia'}>
       <div className="dia-topo">
@@ -22,16 +17,10 @@ export function DiaTreino({ dia, ehHoje, sessao, iniciando, onTreinar, onMarcar 
           {nomeDoDia(dia.dia_semana)}
           {ehHoje && <span className="badge-hoje">Hoje</span>}
         </span>
-        {sessao ? (
-          <span className={feitos === sessao.exercicios.length ? 'progresso completo' : 'progresso'}>
-            {feitos}/{sessao.exercicios.length} feitos
-          </span>
-        ) : (
-          onTreinar && (
-            <button type="button" className="treinar" onClick={onTreinar} disabled={iniciando}>
-              {iniciando ? 'Abrindo…' : 'Treinar hoje'}
-            </button>
-          )
+        {onTreinar && (
+          <button type="button" className="treinar" onClick={onTreinar} disabled={iniciando}>
+            {iniciando ? 'Abrindo…' : 'Treinar'}
+          </button>
         )}
       </div>
 
@@ -41,7 +30,6 @@ export function DiaTreino({ dia, ehHoje, sessao, iniciando, onTreinar, onMarcar 
       <table>
         <thead>
           <tr>
-            {sessao && <th className="check" aria-label="Feito" />}
             <th>Exercício</th>
             <th>Séries</th>
             <th>Reps</th>
@@ -49,32 +37,14 @@ export function DiaTreino({ dia, ehHoje, sessao, iniciando, onTreinar, onMarcar 
           </tr>
         </thead>
         <tbody>
-          {sessao
-            ? sessao.exercicios.map((ex, j) => (
-                <tr key={ex.id} className={ex.feito ? 'feito' : undefined}>
-                  <td className="check">
-                    <input
-                      type="checkbox"
-                      checked={ex.feito}
-                      aria-label={`Marcar ${ex.nome} como feito`}
-                      onChange={(e) => onMarcar(ex.id, e.target.checked)}
-                    />
-                  </td>
-                  <td>{ex.nome}</td>
-                  <td>{ex.series}</td>
-                  <td>{ex.repeticoes}</td>
-                  {/* A sessão guarda só o que importa pro histórico; o descanso vem do plano. */}
-                  <td>{dia.exercicios[j]?.descanso ?? '—'}</td>
-                </tr>
-              ))
-            : dia.exercicios.map((ex, j) => (
-                <tr key={j}>
-                  <td>{ex.nome}</td>
-                  <td>{ex.series}</td>
-                  <td>{ex.repeticoes}</td>
-                  <td>{ex.descanso}</td>
-                </tr>
-              ))}
+          {dia.exercicios.map((ex, j) => (
+            <tr key={ex.id ?? j}>
+              <td>{ex.nome}</td>
+              <td>{ex.series}</td>
+              <td>{ex.repeticoes}</td>
+              <td>{ex.descanso}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

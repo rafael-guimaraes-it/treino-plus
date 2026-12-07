@@ -87,6 +87,9 @@ class PlanController extends Controller
                 'goal' => $data['goal'],
                 'level' => $data['level'],
                 'equipment' => $data['equipment'],
+                // Vira ativo só se não houver outro: o 1º plano salvo já aparece em "Hoje",
+                // mas salvar um plano de teste não "rouba" o lugar do plano em uso.
+                'is_active' => ! WorkoutPlan::where('is_active', true)->exists(),
             ]);
 
             foreach ($data['dias'] as $i => $dia) {
@@ -120,6 +123,14 @@ class PlanController extends Controller
     public function show(WorkoutPlan $plan): WorkoutPlanResource
     {
         return new WorkoutPlanResource($plan->load('days.exercises'));
+    }
+
+    /** Escolhe qual plano a tela "Hoje" usa. */
+    public function activate(WorkoutPlan $plan): WorkoutPlanResource
+    {
+        $plan->activate();
+
+        return new WorkoutPlanResource($plan->load('days'));
     }
 
     public function destroy(WorkoutPlan $plan): Response

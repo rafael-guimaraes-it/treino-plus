@@ -12,6 +12,10 @@ use Illuminate\Support\Facades\DB;
 
 class SessionController extends Controller
 {
+    // Carregadas de uma vez (eager loading): sem isso, cada exercício faria
+    // uma consulta a mais para buscar o descanso no plano (problema N+1).
+    private const RELACOES = ['planDay', 'exercises.planExercise'];
+
     /**
      * Começa (ou retoma) o treino de um dia do plano numa data.
      *
@@ -51,14 +55,14 @@ class SessionController extends Controller
             return $session;
         });
 
-        return (new WorkoutSessionResource($session->load('exercises')))
+        return (new WorkoutSessionResource($session->load(self::RELACOES)))
             ->response()
             ->setStatusCode($session->wasRecentlyCreated ? 201 : 200);
     }
 
     public function show(WorkoutSession $session): WorkoutSessionResource
     {
-        return new WorkoutSessionResource($session->load('exercises'));
+        return new WorkoutSessionResource($session->load(self::RELACOES));
     }
 
     /**

@@ -38,6 +38,9 @@ export const api = {
 
   buscarPlano: (id: number) => request<{ data: PlanoSalvo }>(`/plans/${id}`).then((r) => r.data),
 
+  ativarPlano: (id: number) =>
+    request<{ data: PlanoSalvo }>(`/plans/${id}/activate`, { method: 'POST' }).then((r) => r.data),
+
   excluirPlano: (id: number) => request<void>(`/plans/${id}`, { method: 'DELETE' }),
 
   // Idempotente: mesmo dia + mesma data devolve a mesma sessão (com os checks já feitos).
@@ -46,6 +49,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ date: data }),
     }).then((r) => r.data),
+
+  buscarSessao: (id: number) => request<{ data: Sessao }>(`/sessions/${id}`).then((r) => r.data),
 
   marcarExercicio: (sessaoId: number, exercicioId: number, feito: boolean) =>
     request<{ id: number; feito: boolean }>(`/sessions/${sessaoId}/exercises/${exercicioId}`, {

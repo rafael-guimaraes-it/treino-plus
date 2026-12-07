@@ -12,6 +12,8 @@ class WorkoutSessionResource extends JsonResource
         return [
             'id' => $this->id,
             'plan_day_id' => $this->plan_day_id,
+            // Para o link "voltar ao plano". null se o plano foi excluído.
+            'plano_id' => $this->planDay?->workout_plan_id,
             'dia_nome' => $this->day_name,
             'data_sessao' => $this->date, // "data" não pode: o Laravel usa "data" como embrulho da resposta
             'exercicios' => $this->whenLoaded('exercises', fn () => $this->exercises->map(fn ($ex) => [
@@ -19,6 +21,8 @@ class WorkoutSessionResource extends JsonResource
                 'nome' => $ex->name,
                 'series' => $ex->sets,
                 'repeticoes' => $ex->reps,
+                // Descanso não entra no snapshot (não importa pro histórico): vem do plano, se ele ainda existir.
+                'descanso' => $ex->planExercise?->rest,
                 'feito' => $ex->done,
             ])),
         ];

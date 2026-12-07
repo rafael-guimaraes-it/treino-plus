@@ -24,6 +24,7 @@ export type Plano = {
 // Plano que já está no banco: ganha id e data.
 export type PlanoSalvo = Plano & {
   id: number
+  ativo: boolean // o plano que a tela "Hoje" usa (só um por vez)
   goal: string
   level: string
   equipment: string
@@ -36,12 +37,14 @@ export type ExercicioSessao = {
   nome: string
   series: number
   repeticoes: string
+  descanso: string | null // vem do plano; null se o plano foi excluído
   feito: boolean
 }
 
 export type Sessao = {
   id: number
   plan_day_id: number | null
+  plano_id: number | null
   dia_nome: string
   data_sessao: string // YYYY-MM-DD
   exercicios: ExercicioSessao[]
@@ -80,3 +83,14 @@ export function hojeLocal(): string {
 
 // getDay() do JS: 0 = domingo. Convertido para ISO (1 = segunda ... 7 = domingo), igual ao back.
 export const diaDaSemanaHoje = () => ((new Date().getDay() + 6) % 7) + 1
+
+// "2026-12-07" → "segunda-feira, 7 de dezembro". new Date("2026-12-07") seria lido
+// como meia-noite UTC e, em São Paulo, viraria o dia 6 — por isso monta a data local.
+export function formatarData(iso: string): string {
+  const [a, m, d] = iso.split('-').map(Number)
+  return new Date(a, m - 1, d).toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+}

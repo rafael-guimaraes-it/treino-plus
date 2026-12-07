@@ -16,6 +16,12 @@ class SessionExercise extends Model
         'position' => 'integer',
     ];
 
+    // Pode ser null: o exercício do plano pode ter sido apagado (o snapshot fica).
+    public function planExercise(): BelongsTo
+    {
+        return $this->belongsTo(PlanExercise::class);
+    }
+
     public function session(): BelongsTo
     {
         return $this->belongsTo(WorkoutSession::class, 'workout_session_id');

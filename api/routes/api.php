@@ -9,6 +9,7 @@ Route::post('/plan/generate', [PlanController::class, 'generate']);
 
 // CRUD dos planos salvos: GET /plans, POST /plans, GET /plans/{plan}, DELETE /plans/{plan}
 Route::apiResource('plans', PlanController::class)->only(['index', 'store', 'show', 'destroy']);
+Route::post('/plans/{plan}/activate', [PlanController::class, 'activate']);
 
 // Sessões de treino (o treino de um dia do plano, numa data).
 Route::post('/plan-days/{day}/sessions', [SessionController::class, 'start']);

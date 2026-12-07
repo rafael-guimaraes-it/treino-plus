@@ -21,7 +21,10 @@ export function MeusTreinos({ planos, abertoId, onAbrir, onExcluir }: Props) {
         {planos.map((p) => (
           <li key={p.id} className={p.id === abertoId ? 'aberto' : undefined}>
             <button type="button" className="abrir" onClick={() => onAbrir(p.id)}>
-              <strong>{p.titulo}</strong>
+              <strong>
+                {p.titulo}
+                {p.ativo && <span className="badge-ativo">Em uso</span>}
+              </strong>
               <span>
                 {p.dias.map((d) => nomeCurtoDoDia(d.dia_semana)).join(' · ')}
                 {' — '}
