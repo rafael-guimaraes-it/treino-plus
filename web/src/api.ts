@@ -79,35 +79,35 @@ export const api = {
   cadastrar: (nome: string, email: string, senha: string, confirmacao: string, papel: 'aluno' | 'personal') =>
     request<Usuario>('/register', {
       method: 'POST',
-      body: JSON.stringify({ name: nome, email, password: senha, password_confirmation: confirmacao, papel }),
+      body: JSON.stringify({ name: nome, email, password: senha, password_confirmation: confirmacao, role: papel }),
     }),
   // Passo 1: mostra com quem o aluno vai compartilhar os dados, sem vincular ainda.
   conferirPersonal: (codigo: string) =>
-    request<{ nome: string }>('/me/personal/preview', { method: 'POST', body: JSON.stringify({ codigo }) }),
+    request<{ name: string }>('/me/trainer/preview', { method: 'POST', body: JSON.stringify({ code: codigo }) }),
   // Passo 2: o aluno confirmou.
   vincularPersonal: (codigo: string) =>
-    request<Usuario>('/me/personal', { method: 'POST', body: JSON.stringify({ codigo }) }),
-  desvincularPersonal: () => request<Usuario>('/me/personal', { method: 'DELETE' }),
+    request<Usuario>('/me/trainer', { method: 'POST', body: JSON.stringify({ code: codigo }) }),
+  desvincularPersonal: () => request<Usuario>('/me/trainer', { method: 'DELETE' }),
   novoCodigoConvite: () => request<Usuario>('/me/invite-code', { method: 'POST' }),
 
   // ---------- personal ----------
-  alunos: () => request<{ data: AlunoResumo[] }>('/alunos').then((r) => r.data),
+  alunos: () => request<{ data: AlunoResumo[] }>('/students').then((r) => r.data),
   aluno: (id: number) =>
     request<{
-      aluno: { id: number; nome: string; email: string }
-      planos: PlanoSalvo[]
-      treinos: { id: number; data: string; dia_nome: string; feitos: number; total: number }[]
-    }>(`/alunos/${id}`),
+      student: { id: number; name: string; email: string }
+      plans: PlanoSalvo[]
+      sessions: { id: number; date: string; day_name: string; done_count: number; exercise_count: number }[]
+    }>(`/students/${id}`),
   salvarPlanoParaAluno: (alunoId: number, params: Params, plano: Plano) =>
-    request<{ data: PlanoSalvo }>(`/alunos/${alunoId}/plans`, {
+    request<{ data: PlanoSalvo }>(`/students/${alunoId}/plans`, {
       method: 'POST',
       body: JSON.stringify({ ...params, ...plano }),
     }).then((r) => r.data),
-  progressoDoAluno: (alunoId: number) => request<Progresso>(`/alunos/${alunoId}/progress`),
+  progressoDoAluno: (alunoId: number) => request<Progresso>(`/students/${alunoId}/progress`),
 
   // ---------- "fulano está editando" ----------
   estouEditando: (planoId: number) =>
-    request<{ editando_agora: Pessoa[]; versao: number }>(`/plans/${planoId}/editing`, { method: 'POST' }),
+    request<{ editing_now: Pessoa[]; version: number }>(`/plans/${planoId}/editing`, { method: 'POST' }),
   saiDaEdicao: (planoId: number) => request<void>(`/plans/${planoId}/editing`, { method: 'DELETE' }),
   sair: () => request<void>('/logout', { method: 'POST' }),
 
@@ -126,14 +126,14 @@ export const api = {
 
   buscarPlano: (id: number) => request<{ data: PlanoSalvo }>(`/plans/${id}`).then((r) => r.data),
 
-  // Salva a edição. 409 = alguém salvou no meio (ErroApi.dados.plano_atual traz o plano de agora).
+  // Salva a edição. 409 = alguém salvou no meio (ErroApi.dados.current_plan traz o plano de agora).
   atualizarPlano: (id: number, rascunho: PlanoEditado) =>
     request<{ data: PlanoSalvo }>(`/plans/${id}`, { method: 'PUT', body: JSON.stringify(rascunho) }).then(
       (r) => r.data,
     ),
 
   // Opinião da IA sobre o rascunho. Não grava nada.
-  opinarPlano: (id: number, rascunho: Omit<PlanoEditado, 'versao'>) =>
+  opinarPlano: (id: number, rascunho: Omit<PlanoEditado, 'version'>) =>
     request<Opiniao>(`/plans/${id}/review`, { method: 'POST', body: JSON.stringify(rascunho) }),
 
   ativarPlano: (id: number) =>
@@ -150,11 +150,11 @@ export const api = {
 
   buscarSessao: (id: number) => request<{ data: Sessao }>(`/sessions/${id}`).then((r) => r.data),
 
-  // Uma chamada à IA por sessão: pedir de novo devolve a sugestão gravada (refazer força).
+  // Uma chamada à IA por sessão: pedir de novo devolve a sugestão gravada (regenerate força).
   sugerirCargas: (sessaoId: number, refazer = false) =>
     request<{ data: Sessao }>(`/sessions/${sessaoId}/suggestions`, {
       method: 'POST',
-      body: JSON.stringify({ refazer }),
+      body: JSON.stringify({ regenerate: refazer }),
     }).then((r) => r.data),
 
   progresso: () => request<Progresso>('/progress'),
@@ -163,7 +163,7 @@ export const api = {
   salvarSerie: (sessaoId: number, exercicioId: number, serie: number, cargaKg: number | null, reps: number) =>
     request<{ data: ExercicioSessao }>(`/sessions/${sessaoId}/exercises/${exercicioId}/sets/${serie}`, {
       method: 'PUT',
-      body: JSON.stringify({ carga_kg: cargaKg, reps }),
+      body: JSON.stringify({ load_kg: cargaKg, reps }),
     }).then((r) => r.data),
 
   apagarSerie: (sessaoId: number, exercicioId: number, serie: number) =>
@@ -172,8 +172,8 @@ export const api = {
     }).then((r) => r.data),
 
   marcarExercicio: (sessaoId: number, exercicioId: number, feito: boolean) =>
-    request<{ id: number; feito: boolean }>(`/sessions/${sessaoId}/exercises/${exercicioId}`, {
+    request<{ id: number; done: boolean }>(`/sessions/${sessaoId}/exercises/${exercicioId}`, {
       method: 'PATCH',
-      body: JSON.stringify({ feito }),
+      body: JSON.stringify({ done: feito }),
     }),
 }

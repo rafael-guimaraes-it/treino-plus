@@ -34,28 +34,28 @@ class SessionExerciseResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'nome' => $this->name,
-            'series' => $this->sets,
-            'repeticoes' => $this->reps,
+            'name' => $this->name,
+            'sets' => $this->sets,
+            'reps' => $this->reps,
             // Descanso não entra no snapshot (não importa pro histórico): vem do plano, se ele ainda existir.
-            'descanso' => $this->planExercise?->rest,
-            'feito' => $this->done,
-            'series_feitas' => $this->performedSets->map(fn ($s) => [
-                'serie' => $s->set_number,
-                'carga_kg' => $s->load_kg,
+            'rest' => $this->planExercise?->rest,
+            'done' => $this->done,
+            'performed_sets' => $this->performedSets->map(fn ($s) => [
+                'set_number' => $s->set_number,
+                'load_kg' => $s->load_kg,
                 'reps' => $s->reps,
             ]),
-            'sugestao' => $this->suggestion_source ? [
-                'carga_kg' => $this->suggested_load_kg,
+            'suggestion' => $this->suggestion_source ? [
+                'load_kg' => $this->suggested_load_kg,
                 'reps' => $this->suggested_reps,
-                'motivo' => $this->suggestion_reason,
-                'fonte' => $this->suggestion_source, // 'ia' ou 'regra'
+                'reason' => $this->suggestion_reason,
+                'source' => $this->suggestion_source, // 'ia' ou 'regra'
             ] : null,
-            'recorde' => $this->conquistas['recorde'] ?? null,
-            'pronto_pra_subir' => $this->conquistas['pronto_pra_subir'] ?? null,
+            'record' => $this->conquistas['record'] ?? null,
+            'ready_to_progress' => $this->conquistas['ready_to_progress'] ?? null,
             // Só aparece na resposta da sessão inteira. Na resposta de salvar uma série
             // ele não muda, então o front mantém o que já tinha.
-            ...($this->comUltimoTreino ? ['ultimo_treino' => $this->ultimoTreino] : []),
+            ...($this->comUltimoTreino ? ['last_session' => $this->ultimoTreino] : []),
         ];
     }
 }

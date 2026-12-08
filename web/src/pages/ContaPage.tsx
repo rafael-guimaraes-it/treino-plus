@@ -28,23 +28,23 @@ export function ContaPage() {
   return (
     <section className="conta-pagina">
       <div className="card">
-        <h2>{usuario.nome}</h2>
-        <p className="contexto">{usuario.email} · {usuario.papel === 'personal' ? 'Personal trainer' : 'Aluno'}</p>
+        <h2>{usuario.name}</h2>
+        <p className="contexto">{usuario.email} · {usuario.role === 'personal' ? 'Personal trainer' : 'Aluno'}</p>
       </div>
 
-      {usuario.papel === 'personal' && usuario.situacao_personal !== 'aprovado' ? (
+      {usuario.role === 'personal' && usuario.trainer_status !== 'aprovado' ? (
         <div className="card">
-          <h3>{usuario.situacao_personal === 'recusado' ? 'Cadastro de personal não aprovado' : 'Cadastro em análise'}</h3>
+          <h3>{usuario.trainer_status === 'recusado' ? 'Cadastro de personal não aprovado' : 'Cadastro em análise'}</h3>
           <p className="contexto">
-            {usuario.situacao_personal === 'recusado'
+            {usuario.trainer_status === 'recusado'
               ? 'Seu cadastro como personal não foi aprovado. Você continua usando o app normalmente para os seus treinos.'
               : 'Seu cadastro como personal está aguardando aprovação. Assim que for aprovado, seu código de convite aparece aqui. Enquanto isso, você já pode usar o app para os seus treinos.'}
           </p>
         </div>
-      ) : usuario.papel === 'personal' ? (
+      ) : usuario.role === 'personal' ? (
         <div className="card">
           <h3>Seu código de convite</h3>
-          <p className="codigo-convite">{usuario.codigo_convite}</p>
+          <p className="codigo-convite">{usuario.invite_code}</p>
           <p className="contexto">
             Passe este código aos seus alunos. Cada um digita na tela Conta, confere seu nome e confirma; a partir
             daí aparece para você, com os planos e o progresso. O aluno pode se desvincular quando quiser.
@@ -61,18 +61,18 @@ export function ContaPage() {
             Gerar código novo
           </button>
         </div>
-      ) : usuario.personal ? (
+      ) : usuario.trainer ? (
         <div className="card">
           <h3>Seu personal</h3>
           <p>
-            <strong>{usuario.personal.nome}</strong> vê seus planos, seu histórico e seu progresso, e pode editar seus planos.
+            <strong>{usuario.trainer.name}</strong> vê seus planos, seu histórico e seu progresso, e pode editar seus planos.
           </p>
           <button
             type="button"
             className="link-botao perigo-texto"
             disabled={enviando}
             onClick={() =>
-              window.confirm(`Desvincular ${usuario.personal!.nome}? Seus dados deixam de ser compartilhados na hora.`) &&
+              window.confirm(`Desvincular ${usuario.trainer!.name}? Seus dados deixam de ser compartilhados na hora.`) &&
               executar(async () => atualizar(await api.desvincularPersonal()))
             }
           >
@@ -116,7 +116,7 @@ export function ContaPage() {
           className="card form-conta"
           onSubmit={(e) => {
             e.preventDefault()
-            executar(async () => setConferido((await api.conferirPersonal(codigo)).nome))
+            executar(async () => setConferido((await api.conferirPersonal(codigo)).name))
           }}
         >
           <h3>Tem personal?</h3>

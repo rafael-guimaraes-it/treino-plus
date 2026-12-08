@@ -27,15 +27,15 @@ class WorkoutSessionResource extends JsonResource
             'id' => $this->id,
             'plan_day_id' => $this->plan_day_id,
             // Para o link "voltar ao plano". null se o plano foi excluído.
-            'plano_id' => $this->planDay?->workout_plan_id,
-            'dia_nome' => $this->day_name,
-            'data_sessao' => $this->date, // "data" não pode: o Laravel usa "data" como embrulho da resposta
-            'exercicios' => $this->whenLoaded('exercises', fn () => $this->exercises->map(
+            'plan_id' => $this->planDay?->workout_plan_id,
+            'day_name' => $this->day_name,
+            'date' => $this->date, // a data do treino (o Laravel embrulha a resposta em "data")
+            'exercises' => $this->whenLoaded('exercises', fn () => $this->exercises->map(
                 fn ($ex) => (new SessionExerciseResource($ex))
                     ->comUltimoTreino($this->ultimosTreinos[$ex->id] ?? null)
                     ->comConquistas($this->conquistas[$ex->id] ?? [])
             )),
-            'resumo' => $this->resumo,
+            'summary' => $this->resumo,
         ];
     }
 }

@@ -21,26 +21,26 @@ class UpdatePlanRequest extends FormRequest
     {
         return [
             ...StorePlanRequest::planStructureRules(),
-            'versao' => 'required|integer|min:1',
-            'dias.*.id' => 'nullable|integer',
-            'dias.*.dia_semana' => 'required|integer|between:1,7|distinct',
-            'dias.*.exercicios.*.id' => 'nullable|integer',
+            'version' => 'required|integer|min:1',
+            'days.*.id' => 'nullable|integer',
+            'days.*.weekday' => 'required|integer|between:1,7|distinct',
+            'days.*.exercises.*.id' => 'nullable|integer',
         ];
     }
 
     public function messages(): array
     {
         return [
-            'dias.*.dia_semana.distinct' => 'Dois treinos no mesmo dia da semana.',
-            'dias.*.exercicios.required' => 'Cada dia precisa de pelo menos um exercício.',
-            'dias.*.exercicios.min' => 'Cada dia precisa de pelo menos um exercício.',
-            'dias.*.exercicios.*.nome.required' => 'Exercício sem nome.',
-            'dias.*.exercicios.*.series.between' => 'Séries entre 1 e 20.',
-            'dias.*.exercicios.*.repeticoes.required' => 'Informe as repetições.',
-            'dias.*.exercicios.*.descanso.required' => 'Informe o descanso.',
-            'dias.*.nome.required' => 'Dia sem nome.',
-            'dias.*.foco.required' => 'Informe o foco do dia.',
-            'titulo.required' => 'O plano precisa de um título.',
+            'days.*.weekday.distinct' => 'Dois treinos no mesmo dia da semana.',
+            'days.*.exercises.required' => 'Cada dia precisa de pelo menos um exercício.',
+            'days.*.exercises.min' => 'Cada dia precisa de pelo menos um exercício.',
+            'days.*.exercises.*.name.required' => 'Exercício sem nome.',
+            'days.*.exercises.*.sets.between' => 'Séries entre 1 e 20.',
+            'days.*.exercises.*.reps.required' => 'Informe as repetições.',
+            'days.*.exercises.*.rest.required' => 'Informe o descanso.',
+            'days.*.name.required' => 'Dia sem nome.',
+            'days.*.focus.required' => 'Informe o foco do dia.',
+            'title.required' => 'O plano precisa de um título.',
         ];
     }
 }

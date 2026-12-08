@@ -82,17 +82,17 @@ class SessionController extends Controller
     public function updateExercise(Request $request, WorkoutSession $session, SessionExercise $exercise): JsonResponse
     {
         $data = $request->validate([
-            'feito' => 'required|boolean',
+            'done' => 'required|boolean',
         ]);
 
         $exercise->update([
-            'done' => $data['feito'],
-            'done_at' => $data['feito'] ? now() : null,
+            'done' => $data['done'],
+            'done_at' => $data['done'] ? now() : null,
         ]);
 
         return response()->json([
             'id' => $exercise->id,
-            'feito' => $exercise->done,
+            'done' => $exercise->done,
         ]);
     }
 
@@ -107,7 +107,7 @@ class SessionController extends Controller
     {
         $data = $request->validate([
             // null = peso do corpo. Até 999,99 kg cabe no decimal(6,2) da coluna.
-            'carga_kg' => 'present|nullable|numeric|min:0|max:999.99',
+            'load_kg' => 'present|nullable|numeric|min:0|max:999.99',
             'reps' => 'required|integer|min:0|max:999',
         ]);
 
@@ -116,7 +116,7 @@ class SessionController extends Controller
         DB::transaction(function () use ($exercise, $number, $data) {
             $exercise->performedSets()->updateOrCreate(
                 ['set_number' => $number],
-                ['load_kg' => $data['carga_kg'], 'reps' => $data['reps']],
+                ['load_kg' => $data['load_kg'], 'reps' => $data['reps']],
             );
             $exercise->markDoneIfAllSetsLogged();
         });
@@ -147,15 +147,15 @@ class SessionController extends Controller
 
     /**
      * Sugere a carga de cada exercício (regra + IA). Sob demanda, e uma vez por sessão:
-     * se já existe sugestão, devolve a gravada sem chamar a IA — a não ser com refazer=true.
+     * se já existe sugestão, devolve a gravada sem chamar a IA — a não ser com regenerate=true.
      */
     public function suggest(Request $request, WorkoutSession $session, LoadSuggester $suggester): JsonResponse
     {
-        $request->validate(['refazer' => 'sometimes|boolean']);
+        $request->validate(['regenerate' => 'sometimes|boolean']);
 
         $jaSugerido = $session->exercises()->whereNotNull('suggestion_source')->exists();
 
-        if (! $jaSugerido || $request->boolean('refazer')) {
+        if (! $jaSugerido || $request->boolean('regenerate')) {
             $suggester->suggestFor($session);
         }
 

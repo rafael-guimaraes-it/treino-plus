@@ -35,11 +35,11 @@ export function SessaoPage() {
   // treino concluído. Quando o último exercício é feito, busca a sessão de novo.
   async function conferirConclusao(exercicios: ExercicioSessao[]) {
     if (!sessao) return
-    const concluido = exercicios.every((e) => e.feito)
-    if (concluido && !sessao.resumo) {
+    const concluido = exercicios.every((e) => e.done)
+    if (concluido && !sessao.summary) {
       setSessao(await api.buscarSessao(sessao.id))
-    } else if (!concluido && sessao.resumo) {
-      setSessao((atual) => atual && { ...atual, resumo: null }) // desmarcou algo
+    } else if (!concluido && sessao.summary) {
+      setSessao((atual) => atual && { ...atual, summary: null }) // desmarcou algo
     }
   }
 
@@ -47,10 +47,10 @@ export function SessaoPage() {
   async function marcar(exercicioId: number, feito: boolean) {
     if (!sessao) return
     const comValor = (valor: boolean) =>
-      sessao.exercicios.map((ex) => (ex.id === exercicioId ? { ...ex, feito: valor } : ex))
+      sessao.exercises.map((ex) => (ex.id === exercicioId ? { ...ex, done: valor } : ex))
     const aplicar = (valor: boolean) =>
-      setSessao((atual) => atual && { ...atual, exercicios: atual.exercicios.map((ex) =>
-        ex.id === exercicioId ? { ...ex, feito: valor } : ex) })
+      setSessao((atual) => atual && { ...atual, exercises: atual.exercises.map((ex) =>
+        ex.id === exercicioId ? { ...ex, done: valor } : ex) })
 
     aplicar(feito)
     setErro(null)
@@ -67,22 +67,22 @@ export function SessaoPage() {
   // e comemora o que for NOVO: um recorde ou o "pronto pra subir" que acabou de acontecer.
   async function atualizarExercicio(novo: ExercicioSessao) {
     if (!sessao) return
-    const antigo = sessao.exercicios.find((e) => e.id === novo.id)
+    const antigo = sessao.exercises.find((e) => e.id === novo.id)
     const novos: string[] = []
 
-    if (novo.recorde && JSON.stringify(novo.recorde) !== JSON.stringify(antigo?.recorde)) {
-      novos.push(textoRecorde(novo.nome, novo.recorde))
+    if (novo.record && JSON.stringify(novo.record) !== JSON.stringify(antigo?.record)) {
+      novos.push(textoRecorde(novo.name, novo.record))
     }
-    if (novo.pronto_pra_subir && !antigo?.pronto_pra_subir) {
-      novos.push(textoProntoPraSubir(novo.nome, novo.pronto_pra_subir.carga_kg))
+    if (novo.ready_to_progress && !antigo?.ready_to_progress) {
+      novos.push(textoProntoPraSubir(novo.name, novo.ready_to_progress.load_kg))
     }
     if (novos.length) setAvisos((fila) => [...fila, ...novos])
 
     // O "último treino" e a sugestão não vêm nessa resposta (não mudam): mantém os atuais.
     const juntar = (ex: ExercicioSessao) =>
-      ex.id === novo.id ? { ...novo, ultimo_treino: ex.ultimo_treino } : ex
-    setSessao((atual) => atual && { ...atual, exercicios: atual.exercicios.map(juntar) })
-    await conferirConclusao(sessao.exercicios.map(juntar))
+      ex.id === novo.id ? { ...novo, last_session: ex.last_session } : ex
+    setSessao((atual) => atual && { ...atual, exercises: atual.exercises.map(juntar) })
+    await conferirConclusao(sessao.exercises.map(juntar))
   }
 
   // Aqui não é otimista: a série só aparece como registrada depois que o back confirma.
@@ -114,20 +114,20 @@ export function SessaoPage() {
     return erro ? <div className="card erro">⚠️ {erro}</div> : <p className="vazio">Carregando…</p>
   }
 
-  const feitos = sessao.exercicios.filter((e) => e.feito).length
-  const total = sessao.exercicios.length
-  const temHistorico = sessao.exercicios.some((e) => e.ultimo_treino)
-  const jaSugerido = sessao.exercicios.some((e) => e.sugestao)
-  const algumaDaIa = sessao.exercicios.some((e) => e.sugestao?.fonte === 'ia')
+  const feitos = sessao.exercises.filter((e) => e.done).length
+  const total = sessao.exercises.length
+  const temHistorico = sessao.exercises.some((e) => e.last_session)
+  const jaSugerido = sessao.exercises.some((e) => e.suggestion)
+  const algumaDaIa = sessao.exercises.some((e) => e.suggestion?.source === 'ia')
 
   return (
     <section className="sessao">
-      {sessao.plano_id && (
-        <Link className="voltar" to={`/treinos/${sessao.plano_id}`}>← Ver o plano</Link>
+      {sessao.plan_id && (
+        <Link className="voltar" to={`/treinos/${sessao.plan_id}`}>← Ver o plano</Link>
       )}
 
-      <span className="dia-semana">{formatarData(sessao.data_sessao)}</span>
-      <h2>{sessao.dia_nome}</h2>
+      <span className="dia-semana">{formatarData(sessao.date)}</span>
+      <h2>{sessao.day_name}</h2>
 
       <div className="barra" aria-label={`${feitos} de ${total} exercícios feitos`}>
         <div className="barra-preenchida" style={{ width: `${(feitos / total) * 100}%` }} />
@@ -136,7 +136,7 @@ export function SessaoPage() {
         {feitos} de {total} feitos
       </p>
 
-      {sessao.resumo && <ResumoTreinoCard resumo={sessao.resumo} />}
+      {sessao.summary && <ResumoTreinoCard resumo={sessao.summary} />}
 
       {/* Só oferece se há histórico (sem treino anterior não há o que sugerir) e ainda não sugeriu */}
       {temHistorico && !jaSugerido && feitos < total && (
@@ -151,7 +151,7 @@ export function SessaoPage() {
       {erro && <div className="card erro">⚠️ {erro}</div>}
 
       <ul className="lista-sessao">
-        {sessao.exercicios.map((ex) => (
+        {sessao.exercises.map((ex) => (
           <ExercicioSessaoCard
             key={ex.id}
             ex={ex}

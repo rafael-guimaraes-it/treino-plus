@@ -22,7 +22,7 @@ export function SerieLinha({ numero, registrada, sugestao, repsPlanejadas, onSal
   const [erro, setErro] = useState<string | null>(null)
 
   const base = registrada ?? sugestao
-  const carga = cargaEditada ?? (base ? mostrarCarga(base.carga_kg) : '')
+  const carga = cargaEditada ?? (base ? mostrarCarga(base.load_kg) : '')
   const reps = repsEditadas ?? (base ? String(base.reps) : '')
   const alterada = registrada && (cargaEditada !== null || repsEditadas !== null)
 

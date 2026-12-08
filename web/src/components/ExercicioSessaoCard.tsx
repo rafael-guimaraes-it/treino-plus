@@ -12,62 +12,62 @@ type Props = {
 }
 
 const resumo = (s: SerieFeita) =>
-  s.carga_kg === null ? `${s.reps}` : `${mostrarCarga(s.carga_kg)}×${s.reps}`
+  s.load_kg === null ? `${s.reps}` : `${mostrarCarga(s.load_kg)}×${s.reps}`
 
 const dataCurta = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/') // 2026-12-07 → 07/12
 
 export function ExercicioSessaoCard({ ex, onMarcar, onSalvarSerie, onApagarSerie }: Props) {
   const [extras, setExtras] = useState(0) // séries além das planejadas
-  const registradas = new Map(ex.series_feitas.map((s) => [s.serie, s]))
-  const maiorRegistrada = Math.max(0, ...ex.series_feitas.map((s) => s.serie))
-  const totalLinhas = Math.min(30, Math.max(ex.series, maiorRegistrada) + extras)
+  const registradas = new Map(ex.performed_sets.map((s) => [s.set_number, s]))
+  const maiorRegistrada = Math.max(0, ...ex.performed_sets.map((s) => s.set_number))
+  const totalLinhas = Math.min(30, Math.max(ex.sets, maiorRegistrada) + extras)
 
   // Valores pré-preenchidos da série n, em ordem de preferência:
   // 1) a última já salva hoje antes dela (a carga costuma se repetir);
   // 2) a sugestão de carga (IA ou regra), com o início da faixa de reps;
   // 3) a mesma série do último treino; senão, a última dele.
   function sugestao(n: number): SerieFeita | undefined {
-    const anterior = ex.series_feitas.filter((s) => s.serie < n).at(-1) // já vem ordenada
+    const anterior = ex.performed_sets.filter((s) => s.set_number < n).at(-1) // já vem ordenada
     if (anterior) return anterior
-    if (ex.sugestao) {
-      return { serie: n, carga_kg: ex.sugestao.carga_kg, reps: parseInt(ex.sugestao.reps, 10) }
+    if (ex.suggestion) {
+      return { set_number: n, load_kg: ex.suggestion.load_kg, reps: parseInt(ex.suggestion.reps, 10) }
     }
-    const ultimo = ex.ultimo_treino?.series
-    return ultimo?.find((s) => s.serie === n) ?? ultimo?.at(-1)
+    const ultimo = ex.last_session?.sets
+    return ultimo?.find((s) => s.set_number === n) ?? ultimo?.at(-1)
   }
 
   return (
-    <li className={ex.feito ? 'ex-card feito' : 'ex-card'}>
+    <li className={ex.done ? 'ex-card feito' : 'ex-card'}>
       {/* O label é clicável inteiro: alvo grande pro dedo */}
       <label className="ex-cabecalho">
-        <input type="checkbox" checked={ex.feito} onChange={(e) => onMarcar(e.target.checked)} />
+        <input type="checkbox" checked={ex.done} onChange={(e) => onMarcar(e.target.checked)} />
         <span className="ex-info">
-          <span className="ex-nome">{ex.nome}</span>
+          <span className="ex-nome">{ex.name}</span>
           <span className="ex-detalhe">
-            {ex.series} × {ex.repeticoes}
-            {ex.descanso && ` · descanso ${ex.descanso}`}
+            {ex.sets} × {ex.reps}
+            {ex.rest && ` · descanso ${ex.rest}`}
           </span>
         </span>
       </label>
 
       {/* Conquistas ficam no card (o aviso some; isto não) */}
-      {ex.recorde && <p className="conquista">{textoRecorde(ex.nome, ex.recorde)}</p>}
-      {ex.pronto_pra_subir && (
-        <p className="conquista">{textoProntoPraSubir(ex.nome, ex.pronto_pra_subir.carga_kg)}</p>
+      {ex.record && <p className="conquista">{textoRecorde(ex.name, ex.record)}</p>}
+      {ex.ready_to_progress && (
+        <p className="conquista">{textoProntoPraSubir(ex.name, ex.ready_to_progress.load_kg)}</p>
       )}
 
-      {ex.sugestao && !ex.feito && (
+      {ex.suggestion && !ex.done && (
         <p className="sugestao-carga">
           <strong>
-            {ex.sugestao.fonte === 'ia' ? '✨ IA sugere' : 'Sugestão'}: {mostrarCarga(ex.sugestao.carga_kg)} kg × {ex.sugestao.reps}
+            {ex.suggestion.source === 'ia' ? '✨ IA sugere' : 'Sugestão'}: {mostrarCarga(ex.suggestion.load_kg)} kg × {ex.suggestion.reps}
           </strong>
-          <span>{ex.sugestao.motivo}</span>
+          <span>{ex.suggestion.reason}</span>
         </p>
       )}
 
-      {ex.ultimo_treino && (
+      {ex.last_session && (
         <p className="ultimo-treino">
-          Último treino ({dataCurta(ex.ultimo_treino.data)}): {ex.ultimo_treino.series.map(resumo).join(' · ')}
+          Último treino ({dataCurta(ex.last_session.date)}): {ex.last_session.sets.map(resumo).join(' · ')}
         </p>
       )}
 
@@ -78,7 +78,7 @@ export function ExercicioSessaoCard({ ex, onMarcar, onSalvarSerie, onApagarSerie
             numero={n}
             registrada={registradas.get(n)}
             sugestao={sugestao(n)}
-            repsPlanejadas={ex.repeticoes}
+            repsPlanejadas={ex.reps}
             onSalvar={(carga, reps) => onSalvarSerie(n, carga, reps)}
             onApagar={() => onApagarSerie(n)}
           />

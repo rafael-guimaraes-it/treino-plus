@@ -26,15 +26,15 @@ class PersonalTest extends TestCase
         // Ana monta o próprio plano e entra com o código do Carlos.
         $this->actingAs($this->aluno);
         $this->planoDoAluno = $this->postJson('/api/plans', $this->payload('Plano da Ana'))->json('data');
-        $this->postJson('/api/me/personal', ['codigo' => $this->personal->invite_code])->assertOk();
+        $this->postJson('/api/me/trainer', ['code' => $this->personal->invite_code])->assertOk();
     }
 
     private function payload(string $titulo): array
     {
         return [
-            'goal' => 'hipertrofia', 'level' => 'iniciante', 'equipment' => 'academia_completa', 'titulo' => $titulo,
-            'dias' => [['dia_semana' => 1, 'nome' => 'Dia A', 'foco' => 'Peito', 'exercicios' => [
-                ['nome' => 'Supino', 'series' => 3, 'repeticoes' => '8-12', 'descanso' => '60s'],
+            'goal' => 'hipertrofia', 'level' => 'iniciante', 'equipment' => 'academia_completa', 'title' => $titulo,
+            'days' => [['weekday' => 1, 'name' => 'Dia A', 'focus' => 'Peito', 'exercises' => [
+                ['name' => 'Supino', 'sets' => 3, 'reps' => '8-12', 'rest' => '60s'],
             ]]],
         ];
     }
@@ -42,11 +42,11 @@ class PersonalTest extends TestCase
     private function edicao(array $plano, string $titulo): array
     {
         return [
-            'versao' => $plano['versao'], 'titulo' => $titulo,
-            'dias' => array_map(fn ($d) => [
-                'id' => $d['id'], 'dia_semana' => $d['dia_semana'], 'nome' => $d['nome'], 'foco' => $d['foco'],
-                'exercicios' => array_map(fn ($e) => array_intersect_key($e, array_flip(['id', 'nome', 'series', 'repeticoes', 'descanso'])), $d['exercicios']),
-            ], $plano['dias']),
+            'version' => $plano['version'], 'title' => $titulo,
+            'days' => array_map(fn ($d) => [
+                'id' => $d['id'], 'weekday' => $d['weekday'], 'name' => $d['name'], 'focus' => $d['focus'],
+                'exercises' => array_map(fn ($e) => array_intersect_key($e, array_flip(['id', 'name', 'sets', 'reps', 'rest'])), $d['exercises']),
+            ], $plano['days']),
         ];
     }
 
@@ -63,28 +63,28 @@ class PersonalTest extends TestCase
         $this->actingAs($outro);
         $codigo = strtolower(substr($this->personal->invite_code, 0, 3).'-'.substr($this->personal->invite_code, 3));
 
-        $this->postJson('/api/me/personal', ['codigo' => $codigo])
+        $this->postJson('/api/me/trainer', ['code' => $codigo])
             ->assertOk()
-            ->assertJsonPath('personal.nome', 'Carlos');
+            ->assertJsonPath('trainer.name', 'Carlos');
     }
 
     public function test_codigo_errado_e_personal_se_vinculando_sao_recusados(): void
     {
-        $this->postJson('/api/me/personal', ['codigo' => 'ZZZZZZ'])->assertStatus(422);
+        $this->postJson('/api/me/trainer', ['code' => 'ZZZZZZ'])->assertStatus(422);
 
         $this->actingAs(User::factory()->personalAprovado()->create());
-        $this->postJson('/api/me/personal', ['codigo' => $this->personal->invite_code])->assertStatus(422);
+        $this->postJson('/api/me/trainer', ['code' => $this->personal->invite_code])->assertStatus(422);
     }
 
     public function test_codigo_novo_invalida_o_antigo_mas_mantem_quem_ja_entrou(): void
     {
         $antigo = $this->personal->invite_code;
         $this->actingAs($this->personal);
-        $novo = $this->postJson('/api/me/invite-code')->assertOk()->json('codigo_convite');
+        $novo = $this->postJson('/api/me/invite-code')->assertOk()->json('invite_code');
         $this->assertNotSame($antigo, $novo);
 
         $this->actingAs(User::factory()->create());
-        $this->postJson('/api/me/personal', ['codigo' => $antigo])->assertStatus(422);
+        $this->postJson('/api/me/trainer', ['code' => $antigo])->assertStatus(422);
 
         $this->assertSame($this->personal->id, $this->aluno->fresh()->personal_id); // Ana continua
     }
@@ -96,10 +96,10 @@ class PersonalTest extends TestCase
         User::factory()->create(['name' => 'Aluno de outro personal']);
         $this->actingAs($this->personal);
 
-        $this->getJson('/api/alunos')->assertOk()
+        $this->getJson('/api/students')->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.nome', 'Ana')
-            ->assertJsonPath('data.0.plano_ativo.titulo', 'Plano da Ana');
+            ->assertJsonPath('data.0.name', 'Ana')
+            ->assertJsonPath('data.0.active_plan.title', 'Plano da Ana');
     }
 
     public function test_personal_ve_e_edita_o_plano_do_aluno_com_autoria(): void
@@ -107,25 +107,25 @@ class PersonalTest extends TestCase
         $this->actingAs($this->personal);
 
         $this->getJson("/api/plans/{$this->planoDoAluno['id']}")->assertOk()
-            ->assertJsonPath('data.e_meu', false)
-            ->assertJsonPath('data.dono.nome', 'Ana');
+            ->assertJsonPath('data.is_mine', false)
+            ->assertJsonPath('data.owner.name', 'Ana');
 
         $this->putJson("/api/plans/{$this->planoDoAluno['id']}", $this->edicao($this->planoDoAluno, 'Ajustado pelo Carlos'))
             ->assertOk()
-            ->assertJsonPath('data.montado_por.nome', 'Ana')        // quem montou não muda
-            ->assertJsonPath('data.editado_por.nome', 'Carlos')     // quem editou por último
-            ->assertJsonPath('data.editado_por.papel', 'personal');
+            ->assertJsonPath('data.created_by.name', 'Ana')        // quem montou não muda
+            ->assertJsonPath('data.updated_by.name', 'Carlos')     // quem editou por último
+            ->assertJsonPath('data.updated_by.role', 'personal');
     }
 
     public function test_personal_monta_um_plano_para_o_aluno(): void
     {
         $this->actingAs($this->personal);
 
-        $this->postJson("/api/alunos/{$this->aluno->id}/plans", $this->payload('Plano do Carlos para a Ana'))
+        $this->postJson("/api/students/{$this->aluno->id}/plans", $this->payload('Plano do Carlos para a Ana'))
             ->assertCreated()
-            ->assertJsonPath('data.dono.nome', 'Ana')
-            ->assertJsonPath('data.montado_por.nome', 'Carlos')
-            ->assertJsonPath('data.ativo', false); // a Ana já tem um plano em uso
+            ->assertJsonPath('data.owner.name', 'Ana')
+            ->assertJsonPath('data.created_by.name', 'Carlos')
+            ->assertJsonPath('data.is_active', false); // a Ana já tem um plano em uso
 
         $this->actingAs($this->aluno);
         $this->getJson('/api/plans')->assertJsonCount(2, 'data'); // aparece para a Ana
@@ -133,27 +133,27 @@ class PersonalTest extends TestCase
 
     public function test_personal_ve_o_historico_e_o_progresso_do_aluno(): void
     {
-        $s = $this->postJson("/api/plan-days/{$this->planoDoAluno['dias'][0]['id']}/sessions", ['date' => '2026-12-07'])->json('data');
-        $this->putJson("/api/sessions/{$s['id']}/exercises/{$s['exercicios'][0]['id']}/sets/1", ['carga_kg' => 30, 'reps' => 10]);
+        $s = $this->postJson("/api/plan-days/{$this->planoDoAluno['days'][0]['id']}/sessions", ['date' => '2026-12-07'])->json('data');
+        $this->putJson("/api/sessions/{$s['id']}/exercises/{$s['exercises'][0]['id']}/sets/1", ['load_kg' => 30, 'reps' => 10]);
 
         $this->actingAs($this->personal);
 
         $this->getJson("/api/sessions/{$s['id']}")->assertOk();
-        $this->getJson("/api/alunos/{$this->aluno->id}")->assertOk()->assertJsonPath('treinos.0.dia_nome', 'Dia A');
-        $this->getJson("/api/alunos/{$this->aluno->id}/progress")->assertOk()->assertJsonCount(1, 'exercicios.0.pontos');
+        $this->getJson("/api/students/{$this->aluno->id}")->assertOk()->assertJsonPath('sessions.0.day_name', 'Dia A');
+        $this->getJson("/api/students/{$this->aluno->id}/progress")->assertOk()->assertJsonCount(1, 'exercises.0.points');
     }
 
     // ---------- o que o personal NÃO pode ----------
 
     public function test_personal_nao_exclui_plano_nem_treina_pelo_aluno(): void
     {
-        $s = $this->postJson("/api/plan-days/{$this->planoDoAluno['dias'][0]['id']}/sessions", ['date' => '2026-12-07'])->json('data');
+        $s = $this->postJson("/api/plan-days/{$this->planoDoAluno['days'][0]['id']}/sessions", ['date' => '2026-12-07'])->json('data');
         $this->actingAs($this->personal);
 
         $this->deleteJson("/api/plans/{$this->planoDoAluno['id']}")->assertNotFound();
-        $this->postJson("/api/plan-days/{$this->planoDoAluno['dias'][0]['id']}/sessions", ['date' => '2026-12-08'])->assertNotFound();
-        $this->putJson("/api/sessions/{$s['id']}/exercises/{$s['exercicios'][0]['id']}/sets/1", ['carga_kg' => 99, 'reps' => 1])->assertNotFound();
-        $this->patchJson("/api/sessions/{$s['id']}/exercises/{$s['exercicios'][0]['id']}", ['feito' => true])->assertNotFound();
+        $this->postJson("/api/plan-days/{$this->planoDoAluno['days'][0]['id']}/sessions", ['date' => '2026-12-08'])->assertNotFound();
+        $this->putJson("/api/sessions/{$s['id']}/exercises/{$s['exercises'][0]['id']}/sets/1", ['load_kg' => 99, 'reps' => 1])->assertNotFound();
+        $this->patchJson("/api/sessions/{$s['id']}/exercises/{$s['exercises'][0]['id']}", ['done' => true])->assertNotFound();
 
         $this->assertDatabaseCount('session_sets', 0);
     }
@@ -162,19 +162,19 @@ class PersonalTest extends TestCase
     {
         $this->actingAs(User::factory()->personalAprovado()->create());
 
-        $this->getJson('/api/alunos')->assertOk()->assertJsonCount(0, 'data');
-        $this->getJson("/api/alunos/{$this->aluno->id}")->assertNotFound();
-        $this->getJson("/api/alunos/{$this->aluno->id}/progress")->assertNotFound();
+        $this->getJson('/api/students')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson("/api/students/{$this->aluno->id}")->assertNotFound();
+        $this->getJson("/api/students/{$this->aluno->id}/progress")->assertNotFound();
         $this->getJson("/api/plans/{$this->planoDoAluno['id']}")->assertNotFound();
-        $this->postJson("/api/alunos/{$this->aluno->id}/plans", $this->payload('x'))->assertNotFound();
+        $this->postJson("/api/students/{$this->aluno->id}/plans", $this->payload('x'))->assertNotFound();
     }
 
     public function test_aluno_que_se_desvincula_some_para_o_personal_na_hora(): void
     {
-        $this->deleteJson('/api/me/personal')->assertOk()->assertJsonPath('personal', null);
+        $this->deleteJson('/api/me/trainer')->assertOk()->assertJsonPath('trainer', null);
 
         $this->actingAs($this->personal);
-        $this->getJson('/api/alunos')->assertJsonCount(0, 'data');
+        $this->getJson('/api/students')->assertJsonCount(0, 'data');
         $this->getJson("/api/plans/{$this->planoDoAluno['id']}")->assertNotFound();
         $this->putJson("/api/plans/{$this->planoDoAluno['id']}", $this->edicao($this->planoDoAluno, 'x'))->assertNotFound();
     }
@@ -183,7 +183,7 @@ class PersonalTest extends TestCase
     {
         $outroAluno = User::factory()->create(['personal_id' => $this->personal->id]);
 
-        $this->getJson('/api/alunos')->assertNotFound();
-        $this->getJson("/api/alunos/{$outroAluno->id}")->assertNotFound();
+        $this->getJson('/api/students')->assertNotFound();
+        $this->getJson("/api/students/{$outroAluno->id}")->assertNotFound();
     }
 }

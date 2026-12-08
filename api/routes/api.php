@@ -25,16 +25,16 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // Vínculo com o personal (o aluno digita o código; pode sair quando quiser).
-    Route::post('/me/personal/preview', [ContaController::class, 'conferirPersonal'])->middleware('throttle:login');
-    Route::post('/me/personal', [ContaController::class, 'vincularPersonal'])->middleware('throttle:login');
-    Route::delete('/me/personal', [ContaController::class, 'desvincularPersonal']);
+    Route::post('/me/trainer/preview', [ContaController::class, 'conferirPersonal'])->middleware('throttle:login');
+    Route::post('/me/trainer', [ContaController::class, 'vincularPersonal'])->middleware('throttle:login');
+    Route::delete('/me/trainer', [ContaController::class, 'desvincularPersonal']);
     Route::post('/me/invite-code', [ContaController::class, 'novoCodigo']);
 
     // Telas do personal: só alunos que entraram com o código dele (UserPolicy::manage).
-    Route::get('/alunos', [AlunoController::class, 'index']);
-    Route::get('/alunos/{aluno}', [AlunoController::class, 'show'])->can('manage', 'aluno');
-    Route::post('/alunos/{aluno}/plans', [AlunoController::class, 'storePlan'])->can('manage', 'aluno');
-    Route::get('/alunos/{aluno}/progress', [AlunoController::class, 'progress'])->can('manage', 'aluno');
+    Route::get('/students', [AlunoController::class, 'index']);
+    Route::get('/students/{aluno}', [AlunoController::class, 'show'])->can('manage', 'aluno');
+    Route::post('/students/{aluno}/plans', [AlunoController::class, 'storePlan'])->can('manage', 'aluno');
+    Route::get('/students/{aluno}/progress', [AlunoController::class, 'progress'])->can('manage', 'aluno');
 
     // Gera com a IA (não grava). Limitado por usuário: a cota do Gemini é uma só.
     Route::post('/plan/generate', [PlanController::class, 'generate'])->middleware('throttle:ia');

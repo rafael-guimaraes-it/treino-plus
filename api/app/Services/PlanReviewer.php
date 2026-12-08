@@ -32,25 +32,25 @@ class PlanReviewer
         $plan->loadMissing('days.exercises');
 
         $antes = $plan->days->map(fn ($d) => [
-            'dia_semana' => self::DIAS[$d->weekday], 'nome' => $d->name, 'foco' => $d->focus,
-            'exercicios' => $d->exercises->map(fn ($e) => "{$e->name}: {$e->sets}x{$e->reps}")->all(),
+            'weekday' => self::DIAS[$d->weekday], 'name' => $d->name, 'focus' => $d->focus,
+            'exercises' => $d->exercises->map(fn ($e) => "{$e->name}: {$e->sets}x{$e->reps}")->all(),
         ])->all();
 
-        $depois = collect($rascunho['dias'])->sortBy('dia_semana')->map(fn ($d) => [
-            'dia_semana' => self::DIAS[$d['dia_semana']], 'nome' => $d['nome'], 'foco' => $d['foco'],
-            'exercicios' => array_map(fn ($e) => "{$e['nome']}: {$e['series']}x{$e['repeticoes']}", $d['exercicios']),
+        $depois = collect($rascunho['days'])->sortBy('weekday')->map(fn ($d) => [
+            'weekday' => self::DIAS[$d['weekday']], 'name' => $d['name'], 'focus' => $d['focus'],
+            'exercises' => array_map(fn ($e) => "{$e['name']}: {$e['sets']}x{$e['reps']}", $d['exercises']),
         ])->values()->all();
 
         $dados = json_encode([
-            'aluno' => ['objetivo' => $plan->goal, 'nivel' => $plan->level, 'equipamento' => $plan->equipment],
-            'plano_antes' => $antes,
-            'plano_depois' => $depois,
-            'fatos_calculados' => $this->facts($rascunho['dias']),
+            'student' => ['goal' => $plan->goal, 'level' => $plan->level, 'equipment' => $plan->equipment],
+            'plan_before' => $antes,
+            'plan_after' => $depois,
+            'computed_facts' => $this->facts($rascunho['days']),
         ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 
         $prompt = <<<PROMPT
         Você é um personal trainer revisando a edição que um aluno fez no próprio plano de treino.
-        Compare "plano_antes" e "plano_depois" e comente o que MUDOU e como isso afeta o treino.
+        Compare "plan_before" e "plan_after" e comente o que MUDOU e como isso afeta o treino.
 
         Observe principalmente:
         - sobrecarga: um grupo muscular trabalhado demais na semana ou num dia;
@@ -58,22 +58,22 @@ class PlanReviewer
         - recuperacao: o mesmo grupo muscular principal em dias seguidos;
         - equilibrio: grupos esquecidos ou desproporção (ex.: muito empurrar, pouco puxar);
         - volume: séries demais ou de menos para o nível do aluno.
-        Os "fatos_calculados" estão corretos: use-os em vez de recontar.
+        Os "computed_facts" estão corretos: use-os em vez de recontar.
 
         Dados:
         {$dados}
 
         Responda SOMENTE com JSON neste formato:
-        {"resumo": "uma frase sobre a edição", "observacoes": [
-          {"tipo": "sobrecarga|redundancia|recuperacao|equilibrio|volume|outro",
-           "nivel": "atencao|dica|ok", "mensagem": "frase curta e específica", "dia": "nome do dia ou null"}
+        {"summary": "uma frase sobre a edição", "notes": [
+          {"type": "sobrecarga|redundancia|recuperacao|equilibrio|volume|outro",
+           "level": "atencao|dica|ok", "message": "frase curta e específica", "day": "nome do dia ou null"}
         ]}
 
         Regras:
         - No máximo 5 observações, das mais importantes para as menos.
         - Seja específico: cite os exercícios e os dias. Nada de conselho genérico.
-        - Se a edição estiver boa, diga isso com uma observação de nivel "ok". Não invente problema.
-        - Português do Brasil, falando direto com o aluno. Cada mensagem com até 200 caracteres.
+        - Se a edição estiver boa, diga isso com uma observação de level "ok". Não invente problema.
+        - Português do Brasil, falando direto com o aluno. Cada "message" com até 200 caracteres.
         PROMPT;
 
         return $this->validate($this->gemini->generateJson($prompt));
@@ -82,44 +82,44 @@ class PlanReviewer
     /** Fatos que o código calcula melhor que a IA. */
     private function facts(array $dias): array
     {
-        $porDia = collect($dias)->sortBy('dia_semana')->values();
+        $porDia = collect($dias)->sortBy('weekday')->values();
 
         $seguidos = [];
         foreach ($porDia as $i => $d) {
             $prox = $porDia[$i + 1] ?? null;
-            if ($prox && $prox['dia_semana'] === $d['dia_semana'] + 1) {
-                $seguidos[] = "{$d['nome']} ({$d['foco']}) e {$prox['nome']} ({$prox['foco']})";
+            if ($prox && $prox['weekday'] === $d['weekday'] + 1) {
+                $seguidos[] = "{$d['name']} ({$d['focus']}) e {$prox['name']} ({$prox['focus']})";
             }
         }
 
         return [
-            'series_por_dia' => $porDia->mapWithKeys(fn ($d) => [$d['nome'] => array_sum(array_column($d['exercicios'], 'series'))])->all(),
-            'series_na_semana' => $porDia->sum(fn ($d) => array_sum(array_column($d['exercicios'], 'series'))),
-            'dias_de_treino_seguidos' => $seguidos,
+            'sets_per_day' => $porDia->mapWithKeys(fn ($d) => [$d['name'] => array_sum(array_column($d['exercises'], 'sets'))])->all(),
+            'sets_per_week' => $porDia->sum(fn ($d) => array_sum(array_column($d['exercises'], 'sets'))),
+            'consecutive_training_days' => $seguidos,
         ];
     }
 
     /** Só passa o que tem a forma certa; o resto é descartado ou corrigido para o padrão. */
     private function validate(array $resposta): array
     {
-        $observacoes = collect($resposta['observacoes'] ?? [])
-            ->filter(fn ($o) => is_array($o) && is_string($o['mensagem'] ?? null) && trim($o['mensagem']) !== '')
+        $observacoes = collect($resposta['notes'] ?? [])
+            ->filter(fn ($o) => is_array($o) && is_string($o['message'] ?? null) && trim($o['message']) !== '')
             ->take(5)
             ->map(fn ($o) => [
-                'tipo' => in_array($o['tipo'] ?? null, self::TIPOS, true) ? $o['tipo'] : 'outro',
-                'nivel' => in_array($o['nivel'] ?? null, self::NIVEIS, true) ? $o['nivel'] : 'dica',
-                'mensagem' => mb_substr(trim($o['mensagem']), 0, 240),
-                'dia' => is_string($o['dia'] ?? null) && $o['dia'] !== 'null' ? mb_substr($o['dia'], 0, 80) : null,
+                'type' => in_array($o['type'] ?? null, self::TIPOS, true) ? $o['type'] : 'outro',
+                'level' => in_array($o['level'] ?? null, self::NIVEIS, true) ? $o['level'] : 'dica',
+                'message' => mb_substr(trim($o['message']), 0, 240),
+                'day' => is_string($o['day'] ?? null) && $o['day'] !== 'null' ? mb_substr($o['day'], 0, 80) : null,
             ])
             ->values()
             ->all();
 
-        $resumo = is_string($resposta['resumo'] ?? null) ? mb_substr(trim($resposta['resumo']), 0, 240) : '';
+        $resumo = is_string($resposta['summary'] ?? null) ? mb_substr(trim($resposta['summary']), 0, 240) : '';
 
         if (! $observacoes && $resumo === '') {
             throw new \UnexpectedValueException('Resposta da IA sem conteúdo aproveitável.');
         }
 
-        return ['resumo' => $resumo, 'observacoes' => $observacoes];
+        return ['summary' => $resumo, 'notes' => $observacoes];
     }
 }

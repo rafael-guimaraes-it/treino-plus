@@ -31,7 +31,7 @@ export function AlunoPage() {
   return (
     <section className="aluno-pagina">
       <Link className="voltar" to="/alunos">← Alunos</Link>
-      <h2>{dados.aluno.nome}</h2>
+      <h2>{dados.student.name}</h2>
 
       <div className="acoes">
         <Link className="botao" to={`/alunos/${id}/novo`}>Montar plano com IA</Link>
@@ -40,18 +40,18 @@ export function AlunoPage() {
 
       <div className="card meus-treinos">
         <h2>Planos</h2>
-        {dados.planos.length === 0 ? (
+        {dados.plans.length === 0 ? (
           <p className="contexto">Nenhum plano ainda.</p>
         ) : (
           <ul>
-            {dados.planos.map((p: PlanoSalvo) => (
+            {dados.plans.map((p: PlanoSalvo) => (
               <li key={p.id}>
                 <Link className="abrir" to={`/treinos/${p.id}`}>
                   <strong>
-                    {p.titulo}
-                    {p.ativo && <span className="badge-ativo">Em uso</span>}
+                    {p.title}
+                    {p.is_active && <span className="badge-ativo">Em uso</span>}
                   </strong>
-                  <span>{p.montado_por ? `montado ${porQuem(p.montado_por)}` : ''}</span>
+                  <span>{p.created_by ? `montado ${porQuem(p.created_by)}` : ''}</span>
                 </Link>
               </li>
             ))}
@@ -61,16 +61,16 @@ export function AlunoPage() {
 
       <div className="card">
         <h3>Últimos treinos</h3>
-        {dados.treinos.length === 0 ? (
+        {dados.sessions.length === 0 ? (
           <p className="contexto">Ainda não treinou.</p>
         ) : (
           <table className="tabela-progresso">
             <tbody>
-              {dados.treinos.map((t) => (
+              {dados.sessions.map((t) => (
                 <tr key={t.id}>
-                  <td>{dataCurta(t.data)}</td>
-                  <td>{t.dia_nome}</td>
-                  <td>{t.feitos === t.total ? '✓ completo' : `${t.feitos}/${t.total} exercícios`}</td>
+                  <td>{dataCurta(t.date)}</td>
+                  <td>{t.day_name}</td>
+                  <td>{t.done_count === t.exercise_count ? '✓ completo' : `${t.done_count}/${t.exercise_count} exercícios`}</td>
                 </tr>
               ))}
             </tbody>

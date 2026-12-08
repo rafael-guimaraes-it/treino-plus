@@ -29,7 +29,7 @@ function App() {
           <>
             <nav className="menu">
               {/* Para o personal, os alunos vêm primeiro: é o que ele mais usa */}
-              {usuario.papel === 'personal' && <NavLink to="/alunos">Alunos</NavLink>}
+              {usuario.role === 'personal' && <NavLink to="/alunos">Alunos</NavLink>}
               {/* "end": senão o link "/" ficaria ativo em todas as rotas */}
               <NavLink to="/" end>Hoje</NavLink>
               <NavLink to="/treinos" end>Treinos</NavLink>
@@ -37,7 +37,7 @@ function App() {
               <NavLink to="/treinos/novo">Novo</NavLink>
             </nav>
             <p className="conta">
-              <NavLink to="/conta">{usuario.nome}</NavLink>
+              <NavLink to="/conta">{usuario.name}</NavLink>
               {' · '}
               <button type="button" className="link-botao" onClick={sair}>Sair</button>
             </p>

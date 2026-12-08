@@ -23,13 +23,13 @@ class PlanReviewTest extends TestCase
 
         $this->plano = $this->postJson('/api/plans', [
             'goal' => 'hipertrofia', 'level' => 'iniciante', 'equipment' => 'academia_completa',
-            'titulo' => 'Plano',
-            'dias' => [
-                ['dia_semana' => 1, 'nome' => 'Dia A', 'foco' => 'Peito', 'exercicios' => [
-                    ['nome' => 'Supino reto', 'series' => 4, 'repeticoes' => '8-12', 'descanso' => '90s'],
+            'title' => 'Plano',
+            'days' => [
+                ['weekday' => 1, 'name' => 'Dia A', 'focus' => 'Peito', 'exercises' => [
+                    ['name' => 'Supino reto', 'sets' => 4, 'reps' => '8-12', 'rest' => '90s'],
                 ]],
-                ['dia_semana' => 2, 'nome' => 'Dia B', 'foco' => 'Peito e ombros', 'exercicios' => [
-                    ['nome' => 'Desenvolvimento', 'series' => 4, 'repeticoes' => '8-12', 'descanso' => '90s'],
+                ['weekday' => 2, 'name' => 'Dia B', 'focus' => 'Peito e ombros', 'exercises' => [
+                    ['name' => 'Desenvolvimento', 'sets' => 4, 'reps' => '8-12', 'rest' => '90s'],
                 ]],
             ],
         ])->json('data');
@@ -38,13 +38,13 @@ class PlanReviewTest extends TestCase
     /** Rascunho: o aluno adicionou um supino com halteres ao Dia A. */
     private function rascunho(): array
     {
-        return ['titulo' => 'Plano', 'dias' => [
-            ['id' => $this->plano['dias'][0]['id'], 'dia_semana' => 1, 'nome' => 'Dia A', 'foco' => 'Peito', 'exercicios' => [
-                ['id' => $this->plano['dias'][0]['exercicios'][0]['id'], 'nome' => 'Supino reto', 'series' => 4, 'repeticoes' => '8-12', 'descanso' => '90s'],
-                ['nome' => 'Supino com halteres', 'series' => 4, 'repeticoes' => '8-12', 'descanso' => '90s'],
+        return ['title' => 'Plano', 'days' => [
+            ['id' => $this->plano['days'][0]['id'], 'weekday' => 1, 'name' => 'Dia A', 'focus' => 'Peito', 'exercises' => [
+                ['id' => $this->plano['days'][0]['exercises'][0]['id'], 'name' => 'Supino reto', 'sets' => 4, 'reps' => '8-12', 'rest' => '90s'],
+                ['name' => 'Supino com halteres', 'sets' => 4, 'reps' => '8-12', 'rest' => '90s'],
             ]],
-            ['id' => $this->plano['dias'][1]['id'], 'dia_semana' => 2, 'nome' => 'Dia B', 'foco' => 'Peito e ombros', 'exercicios' => [
-                ['id' => $this->plano['dias'][1]['exercicios'][0]['id'], 'nome' => 'Desenvolvimento', 'series' => 4, 'repeticoes' => '8-12', 'descanso' => '90s'],
+            ['id' => $this->plano['days'][1]['id'], 'weekday' => 2, 'name' => 'Dia B', 'focus' => 'Peito e ombros', 'exercises' => [
+                ['id' => $this->plano['days'][1]['exercises'][0]['id'], 'name' => 'Desenvolvimento', 'sets' => 4, 'reps' => '8-12', 'rest' => '90s'],
             ]],
         ]];
     }
@@ -58,52 +58,52 @@ class PlanReviewTest extends TestCase
 
     public function test_devolve_a_opiniao_da_ia(): void
     {
-        $this->fakeIa(['resumo' => 'Você dobrou o trabalho de peito no Dia A.', 'observacoes' => [
-            ['tipo' => 'redundancia', 'nivel' => 'atencao', 'mensagem' => 'Supino com halteres repete o supino reto.', 'dia' => 'Dia A'],
-            ['tipo' => 'recuperacao', 'nivel' => 'atencao', 'mensagem' => 'Peito na segunda e na terça.', 'dia' => null],
+        $this->fakeIa(['summary' => 'Você dobrou o trabalho de peito no Dia A.', 'notes' => [
+            ['type' => 'redundancia', 'level' => 'atencao', 'message' => 'Supino com halteres repete o supino reto.', 'day' => 'Dia A'],
+            ['type' => 'recuperacao', 'level' => 'atencao', 'message' => 'Peito na segunda e na terça.', 'day' => null],
         ]]);
 
         $this->postJson("/api/plans/{$this->plano['id']}/review", $this->rascunho())
             ->assertOk()
-            ->assertJsonPath('resumo', 'Você dobrou o trabalho de peito no Dia A.')
-            ->assertJsonPath('observacoes.0.tipo', 'redundancia')
-            ->assertJsonPath('observacoes.1.dia', null);
+            ->assertJsonPath('summary', 'Você dobrou o trabalho de peito no Dia A.')
+            ->assertJsonPath('notes.0.type', 'redundancia')
+            ->assertJsonPath('notes.1.day', null);
     }
 
     public function test_o_prompt_leva_antes_depois_e_fatos_calculados(): void
     {
-        $this->fakeIa(['resumo' => 'ok', 'observacoes' => []]);
+        $this->fakeIa(['summary' => 'ok', 'notes' => []]);
 
         $this->postJson("/api/plans/{$this->plano['id']}/review", $this->rascunho())->assertOk();
 
         Http::assertSent(function (Request $r) {
             $p = $r['contents'][0]['parts'][0]['text'];
 
-            return str_contains($p, '"plano_antes"')
+            return str_contains($p, '"plan_before"')
                 && str_contains($p, 'Supino com halteres: 4x8-12') // só existe no "depois"
-                && str_contains($p, '"series_na_semana": 12')
+                && str_contains($p, '"sets_per_week": 12')
                 && str_contains($p, 'Dia A (Peito) e Dia B (Peito e ombros)'); // dias seguidos
         });
     }
 
     public function test_corrige_ou_descarta_itens_fora_do_formato(): void
     {
-        $this->fakeIa(['resumo' => 'x', 'observacoes' => [
-            ['tipo' => 'inventado', 'nivel' => 'urgentissimo', 'mensagem' => 'Válida, mas com tipo e nível fora da lista.'],
-            ['tipo' => 'volume', 'nivel' => 'dica'], // sem mensagem: descartada
+        $this->fakeIa(['summary' => 'x', 'notes' => [
+            ['type' => 'inventado', 'level' => 'urgentissimo', 'message' => 'Válida, mas com tipo e nível fora da lista.'],
+            ['type' => 'volume', 'level' => 'dica'], // sem mensagem: descartada
             'texto solto', // nem é objeto: descartado
         ]]);
 
         $this->postJson("/api/plans/{$this->plano['id']}/review", $this->rascunho())
             ->assertOk()
-            ->assertJsonCount(1, 'observacoes')
-            ->assertJsonPath('observacoes.0.tipo', 'outro')
-            ->assertJsonPath('observacoes.0.nivel', 'dica');
+            ->assertJsonCount(1, 'notes')
+            ->assertJsonPath('notes.0.type', 'outro')
+            ->assertJsonPath('notes.0.level', 'dica');
     }
 
     public function test_nao_grava_nada(): void
     {
-        $this->fakeIa(['resumo' => 'ok', 'observacoes' => []]);
+        $this->fakeIa(['summary' => 'ok', 'notes' => []]);
 
         $this->postJson("/api/plans/{$this->plano['id']}/review", $this->rascunho())->assertOk();
 
@@ -124,7 +124,7 @@ class PlanReviewTest extends TestCase
     {
         Http::fake();
         $r = $this->rascunho();
-        $r['dias'][0]['exercicios'] = [];
+        $r['days'][0]['exercises'] = [];
 
         $this->postJson("/api/plans/{$this->plano['id']}/review", $r)->assertStatus(422);
         Http::assertNothingSent();

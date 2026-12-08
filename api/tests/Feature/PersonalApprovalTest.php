@@ -15,23 +15,23 @@ class PersonalApprovalTest extends TestCase
     {
         return $this->postJson('/api/register', [
             'name' => 'Bia', 'email' => 'bia@x.com', 'password' => 'senha-segura',
-            'password_confirmation' => 'senha-segura', 'papel' => 'personal', ...$extra,
+            'password_confirmation' => 'senha-segura', 'role' => 'personal', ...$extra,
         ]);
     }
 
     public function test_cadastro_de_personal_nasce_pendente_sem_codigo(): void
     {
         $this->cadastrarPersonal()->assertCreated()
-            ->assertJsonPath('papel', 'personal')
-            ->assertJsonPath('situacao_personal', 'pendente')
-            ->assertJsonPath('codigo_convite', null);
+            ->assertJsonPath('role', 'personal')
+            ->assertJsonPath('trainer_status', 'pendente')
+            ->assertJsonPath('invite_code', null);
     }
 
     public function test_personal_pendente_nao_tem_alunos_nem_gera_codigo(): void
     {
         $this->actingAs(User::factory()->personalPendente()->create());
 
-        $this->getJson('/api/alunos')->assertNotFound();
+        $this->getJson('/api/students')->assertNotFound();
         $this->postJson('/api/me/invite-code')->assertNotFound();
     }
 
@@ -54,13 +54,13 @@ class PersonalApprovalTest extends TestCase
         $this->actingAs($aluno);
 
         // Passo 1: confere. Ainda NÃO vinculou.
-        $this->postJson('/api/me/personal/preview', ['codigo' => $carlos->invite_code])
+        $this->postJson('/api/me/trainer/preview', ['code' => $carlos->invite_code])
             ->assertOk()
-            ->assertExactJson(['nome' => 'Carlos']); // só o nome: nem e-mail nem outros dados
+            ->assertExactJson(['name' => 'Carlos']); // só o nome: nem e-mail nem outros dados
         $this->assertNull($aluno->fresh()->personal_id);
 
         // Passo 2: confirma.
-        $this->postJson('/api/me/personal', ['codigo' => $carlos->invite_code])->assertOk();
+        $this->postJson('/api/me/trainer', ['code' => $carlos->invite_code])->assertOk();
         $this->assertSame($carlos->id, $aluno->fresh()->personal_id);
     }
 
@@ -71,19 +71,19 @@ class PersonalApprovalTest extends TestCase
         $codigo = $carlos->invite_code;
 
         $this->actingAs($carlos);
-        $this->getJson("/api/alunos/{$aluno->id}")->assertOk();
+        $this->getJson("/api/students/{$aluno->id}")->assertOk();
 
         $this->artisan('treino:personal carlos@x.com --recusar')->assertSuccessful();
 
         // Numa requisição de verdade, o usuário da sessão é lido do banco a cada pedido;
         // no teste, actingAs guarda o objeto em memória, então recarregamos.
         $this->actingAs($carlos->fresh());
-        $this->getJson("/api/alunos/{$aluno->id}")->assertNotFound();
-        $this->getJson('/api/alunos')->assertNotFound();
+        $this->getJson("/api/students/{$aluno->id}")->assertNotFound();
+        $this->getJson('/api/students')->assertNotFound();
 
         // E o código antigo não vincula mais ninguém.
         $this->actingAs(User::factory()->create());
-        $this->postJson('/api/me/personal/preview', ['codigo' => $codigo])->assertStatus(422);
+        $this->postJson('/api/me/trainer/preview', ['code' => $codigo])->assertStatus(422);
     }
 
     public function test_personais_que_ja_existiam_passam_pela_aprovacao(): void
@@ -93,6 +93,6 @@ class PersonalApprovalTest extends TestCase
         $antigo->forceFill(['personal_status' => User::PENDENTE, 'invite_code' => null])->save();
 
         $this->actingAs($antigo);
-        $this->getJson('/api/alunos')->assertNotFound();
+        $this->getJson('/api/students')->assertNotFound();
     }
 }

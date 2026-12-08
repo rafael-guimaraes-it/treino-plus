@@ -37,11 +37,11 @@ class AlunoController extends Controller
 
         return response()->json(['data' => $alunos->map(fn ($a) => [
             'id' => $a->id,
-            'nome' => $a->name,
+            'name' => $a->name,
             'email' => $a->email,
-            'plano_ativo' => $a->plans->first() ? ['id' => $a->plans->first()->id, 'titulo' => $a->plans->first()->title] : null,
-            'ultimo_treino' => $atividade[$a->id]->ultimo ?? null,
-            'treinos_7_dias' => (int) ($atividade[$a->id]->semana ?? 0),
+            'active_plan' => $a->plans->first() ? ['id' => $a->plans->first()->id, 'title' => $a->plans->first()->title] : null,
+            'last_workout_date' => $atividade[$a->id]->ultimo ?? null,
+            'workouts_last_7_days' => (int) ($atividade[$a->id]->semana ?? 0),
         ])]);
     }
 
@@ -57,14 +57,14 @@ class AlunoController extends Controller
             ->get();
 
         return response()->json([
-            'aluno' => ['id' => $aluno->id, 'nome' => $aluno->name, 'email' => $aluno->email],
-            'planos' => WorkoutPlanResource::collection($planos)->resolve($request),
-            'treinos' => $treinos->map(fn ($s) => [
+            'student' => ['id' => $aluno->id, 'name' => $aluno->name, 'email' => $aluno->email],
+            'plans' => WorkoutPlanResource::collection($planos)->resolve($request),
+            'sessions' => $treinos->map(fn ($s) => [
                 'id' => $s->id,
-                'data' => $s->date,
-                'dia_nome' => $s->day_name,
-                'feitos' => $s->feitos_count,
-                'total' => $s->exercises_count,
+                'date' => $s->date,
+                'day_name' => $s->day_name,
+                'done_count' => $s->feitos_count,
+                'exercise_count' => $s->exercises_count,
             ]),
         ]);
     }
@@ -85,8 +85,8 @@ class AlunoController extends Controller
         $plan = $aluno->plans()->where('is_active', true)->first();
 
         return response()->json([
-            'plano' => $plan ? ['id' => $plan->id, 'titulo' => $plan->title] : null,
-            'exercicios' => $plan ? $history->progressFor($plan) : [],
+            'plan' => $plan ? ['id' => $plan->id, 'title' => $plan->title] : null,
+            'exercises' => $plan ? $history->progressFor($plan) : [],
         ]);
     }
 }

@@ -18,8 +18,8 @@ class ProgressController extends Controller
         $plan = $request->user()->plans()->where('is_active', true)->first();
 
         return response()->json([
-            'plano' => $plan ? ['id' => $plan->id, 'titulo' => $plan->title] : null,
-            'exercicios' => $plan ? $history->progressFor($plan) : [],
+            'plan' => $plan ? ['id' => $plan->id, 'title' => $plan->title] : null,
+            'exercises' => $plan ? $history->progressFor($plan) : [],
         ]);
     }
 }

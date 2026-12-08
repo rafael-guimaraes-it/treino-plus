@@ -8,7 +8,7 @@ class ReviewPlanRequest extends UpdatePlanRequest
     public function rules(): array
     {
         $regras = parent::rules();
-        unset($regras['versao']);
+        unset($regras['version']);
 
         return $regras;
     }

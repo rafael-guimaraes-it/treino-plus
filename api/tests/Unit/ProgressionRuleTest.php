@@ -10,8 +10,8 @@ class ProgressionRuleTest extends TestCase
 {
     private function treino(string $data, array $series): array
     {
-        return ['data' => $data, 'series' => array_map(
-            fn ($s, $i) => ['serie' => $i + 1, 'carga_kg' => $s[0], 'reps' => $s[1]],
+        return ['date' => $data, 'sets' => array_map(
+            fn ($s, $i) => ['set_number' => $i + 1, 'load_kg' => $s[0], 'reps' => $s[1]],
             $series, array_keys($series),
         )];
     }
@@ -22,7 +22,7 @@ class ProgressionRuleTest extends TestCase
             [$this->treino('2026-12-07', [[30, 12], [30, 12], [30, 12]])], '8-12', 3,
         );
 
-        $this->assertSame(33.0, $r['carga_kg']); // ~10%: 12 reps com X ≈ 8 reps com 1,1·X
+        $this->assertSame(33.0, $r['load_kg']); // ~10%: 12 reps com X ≈ 8 reps com 1,1·X
         $this->assertSame('8', $r['reps']);
     }
 
@@ -32,7 +32,7 @@ class ProgressionRuleTest extends TestCase
             [$this->treino('2026-12-07', [[100, 8], [100, 8], [100, 8]])], '6-8', 3,
         );
 
-        $this->assertSame(105.5, $r['carga_kg']); // ~5,5%, não 10%
+        $this->assertSame(105.5, $r['load_kg']); // ~5,5%, não 10%
     }
 
     public function test_aumento_nunca_passa_de_10_por_cento(): void
@@ -41,7 +41,7 @@ class ProgressionRuleTest extends TestCase
             [$this->treino('2026-12-07', [[100, 15], [100, 15]])], '6-15', 2,
         );
 
-        $this->assertSame(110.0, $r['carga_kg']);
+        $this->assertSame(110.0, $r['load_kg']);
     }
 
     public function test_uma_serie_abaixo_do_topo_mantem_a_carga(): void
@@ -50,7 +50,7 @@ class ProgressionRuleTest extends TestCase
             [$this->treino('2026-12-07', [[30, 12], [30, 12], [30, 10]])], '8-12', 3,
         );
 
-        $this->assertSame(30.0, $r['carga_kg']);
+        $this->assertSame(30.0, $r['load_kg']);
         $this->assertSame('8-12', $r['reps']);
     }
 
@@ -60,7 +60,7 @@ class ProgressionRuleTest extends TestCase
             [$this->treino('2026-12-07', [[30, 12], [30, 12]])], '8-12', 3,
         );
 
-        $this->assertSame(30.0, $r['carga_kg']);
+        $this->assertSame(30.0, $r['load_kg']);
     }
 
     public function test_dois_treinos_abaixo_da_faixa_reduz_a_carga(): void
@@ -70,7 +70,7 @@ class ProgressionRuleTest extends TestCase
             $this->treino('2026-12-07', [[40, 8], [40, 6], [40, 6]]),
         ], '8-12', 3);
 
-        $this->assertSame(36.0, $r['carga_kg']);
+        $this->assertSame(36.0, $r['load_kg']);
     }
 
     public function test_so_um_treino_abaixo_da_faixa_ainda_mantem(): void
@@ -80,7 +80,7 @@ class ProgressionRuleTest extends TestCase
             $this->treino('2026-12-07', [[37.5, 10], [37.5, 9], [37.5, 8]]),
         ], '8-12', 3);
 
-        $this->assertSame(40.0, $r['carga_kg']);
+        $this->assertSame(40.0, $r['load_kg']);
     }
 
     public function test_sem_historico_ou_so_peso_do_corpo_nao_sugere(): void

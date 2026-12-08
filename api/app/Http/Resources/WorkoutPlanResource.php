@@ -21,37 +21,37 @@ class WorkoutPlanResource extends JsonResource
 
         return [
             'id' => $this->id,
-            'titulo' => $this->title,
-            'ativo' => $this->is_active,
-            'versao' => $this->version, // o editor devolve isso ao salvar (controle otimista)
+            'title' => $this->title,
+            'is_active' => $this->is_active,
+            'version' => $this->version, // o editor devolve isso ao salvar (controle otimista)
             'goal' => $this->goal,
             'level' => $this->level,
             'equipment' => $this->equipment,
-            'criado_em' => $this->created_at?->toIso8601String(),
+            'created_at' => $this->created_at?->toIso8601String(),
             // De quem é o plano, e se é de quem está vendo (o personal vê planos dos alunos).
-            'e_meu' => $eu && $this->user_id === $eu->id,
-            'dono' => $this->whenLoaded('user', fn () => $this->pessoa($this->user, $eu)),
+            'is_mine' => $eu && $this->user_id === $eu->id,
+            'owner' => $this->whenLoaded('user', fn () => $this->pessoa($this->user, $eu)),
             // Autoria: "montado pelo personal Carlos · editado por você".
-            'montado_por' => $this->whenLoaded('creator', fn () => $this->pessoa($this->creator, $eu)),
-            'editado_por' => $this->whenLoaded('updater', fn () => $this->pessoa($this->updater, $eu)),
-            'editado_em' => $this->updated_at?->toIso8601String(),
+            'created_by' => $this->whenLoaded('creator', fn () => $this->pessoa($this->creator, $eu)),
+            'updated_by' => $this->whenLoaded('updater', fn () => $this->pessoa($this->updater, $eu)),
+            'updated_at' => $this->updated_at?->toIso8601String(),
             // Quem mais está com o editor aberto agora (fora quem está vendo).
-            'editando_agora' => $this->whenLoaded('activeEditors', fn () => $this->activeEditors
+            'editing_now' => $this->whenLoaded('activeEditors', fn () => $this->activeEditors
                 ->reject(fn ($p) => $eu && $p->user_id === $eu->id)
                 ->map(fn ($p) => $this->pessoa($p->user, $eu))
                 ->values()),
-            'dias' => $this->whenLoaded('days', fn () => $this->days->map(fn ($day) => [
+            'days' => $this->whenLoaded('days', fn () => $this->days->map(fn ($day) => [
                 'id' => $day->id, // necessário para iniciar uma sessão desse dia
-                'dia_semana' => $day->weekday,
-                'nome' => $day->name,
-                'foco' => $day->focus,
-                'exercicios' => $day->relationLoaded('exercises')
+                'weekday' => $day->weekday,
+                'name' => $day->name,
+                'focus' => $day->focus,
+                'exercises' => $day->relationLoaded('exercises')
                     ? $day->exercises->map(fn ($ex) => [
                         'id' => $ex->id,
-                        'nome' => $ex->name,
-                        'series' => $ex->sets,
-                        'repeticoes' => $ex->reps,
-                        'descanso' => $ex->rest,
+                        'name' => $ex->name,
+                        'sets' => $ex->sets,
+                        'reps' => $ex->reps,
+                        'rest' => $ex->rest,
                     ])
                     : [],
             ])),
@@ -62,9 +62,9 @@ class WorkoutPlanResource extends JsonResource
     {
         return $user ? [
             'id' => $user->id,
-            'nome' => $user->name,
-            'papel' => $user->role,
-            'sou_eu' => $eu && $user->id === $eu->id,
+            'name' => $user->name,
+            'role' => $user->role,
+            'is_me' => $eu && $user->id === $eu->id,
         ] : null;
     }
 }

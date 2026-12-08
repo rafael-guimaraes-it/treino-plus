@@ -22,19 +22,19 @@ export function MeusTreinos({ planos, abertoId, onAbrir, onExcluir }: Props) {
           <li key={p.id} className={p.id === abertoId ? 'aberto' : undefined}>
             <button type="button" className="abrir" onClick={() => onAbrir(p.id)}>
               <strong>
-                {p.titulo}
-                {p.ativo && <span className="badge-ativo">Em uso</span>}
+                {p.title}
+                {p.is_active && <span className="badge-ativo">Em uso</span>}
               </strong>
               <span>
-                {p.dias.map((d) => nomeCurtoDoDia(d.dia_semana)).join(' · ')}
+                {p.days.map((d) => nomeCurtoDoDia(d.weekday)).join(' · ')}
                 {' — '}
-                {new Date(p.criado_em).toLocaleDateString('pt-BR')}
+                {new Date(p.created_at).toLocaleDateString('pt-BR')}
               </span>
             </button>
             <button
               type="button"
               className="excluir"
-              aria-label={`Excluir ${p.titulo}`}
+              aria-label={`Excluir ${p.title}`}
               onClick={() => onExcluir(p.id)}
             >
               Excluir

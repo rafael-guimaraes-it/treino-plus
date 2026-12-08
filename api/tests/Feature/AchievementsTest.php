@@ -21,15 +21,15 @@ class AchievementsTest extends TestCase
         // Plano de UM dia por semana (segunda): a meta semanal é 1 treino.
         $this->dayId = $this->postJson('/api/plans', [
             'goal' => 'hipertrofia', 'level' => 'iniciante', 'equipment' => 'academia_completa',
-            'titulo' => 'Plano',
-            'dias' => [[
-                'dia_semana' => 1, 'nome' => 'Dia A', 'foco' => 'Peito',
-                'exercicios' => [
-                    ['nome' => 'Supino', 'series' => 2, 'repeticoes' => '8-12', 'descanso' => '60s'],
-                    ['nome' => 'Flexão', 'series' => 1, 'repeticoes' => '15', 'descanso' => '45s'],
+            'title' => 'Plano',
+            'days' => [[
+                'weekday' => 1, 'name' => 'Dia A', 'focus' => 'Peito',
+                'exercises' => [
+                    ['name' => 'Supino', 'sets' => 2, 'reps' => '8-12', 'rest' => '60s'],
+                    ['name' => 'Flexão', 'sets' => 1, 'reps' => '15', 'rest' => '45s'],
                 ],
             ]],
-        ])->json('data.dias.0.id');
+        ])->json('data.days.0.id');
     }
 
     /**
@@ -39,14 +39,14 @@ class AchievementsTest extends TestCase
     private function treinar(string $data, array $supino, ?int $flexao = null): array
     {
         $s = $this->postJson("/api/plan-days/{$this->dayId}/sessions", ['date' => $data])->json('data');
-        [$supinoId, $flexaoId] = array_column($s['exercicios'], 'id');
+        [$supinoId, $flexaoId] = array_column($s['exercises'], 'id');
 
         $ultima = null;
         foreach ($supino as $i => [$kg, $reps]) {
-            $ultima = $this->putJson("/api/sessions/{$s['id']}/exercises/{$supinoId}/sets/".($i + 1), ['carga_kg' => $kg, 'reps' => $reps])->json('data');
+            $ultima = $this->putJson("/api/sessions/{$s['id']}/exercises/{$supinoId}/sets/".($i + 1), ['load_kg' => $kg, 'reps' => $reps])->json('data');
         }
         if ($flexao !== null) {
-            $this->putJson("/api/sessions/{$s['id']}/exercises/{$flexaoId}/sets/1", ['carga_kg' => null, 'reps' => $flexao]);
+            $this->putJson("/api/sessions/{$s['id']}/exercises/{$flexaoId}/sets/1", ['load_kg' => null, 'reps' => $flexao]);
         }
 
         return ['supino' => $ultima, 'sessao' => $s['id']];
@@ -56,7 +56,7 @@ class AchievementsTest extends TestCase
     {
         $r = $this->treinar('2026-11-02', [[30, 10], [30, 10]]);
 
-        $this->assertNull($r['supino']['recorde']);
+        $this->assertNull($r['supino']['record']);
     }
 
     public function test_maior_carga_que_o_historico_e_recorde_de_carga(): void
@@ -65,7 +65,7 @@ class AchievementsTest extends TestCase
         $r = $this->treinar('2026-11-09', [[32.5, 8], [30, 10]]);
 
         // assertEquals: no JSON, 30.0 chega como 30
-        $this->assertEquals(['tipo' => 'carga', 'valor' => 32.5, 'anterior' => 30], $r['supino']['recorde']);
+        $this->assertEquals(['type' => 'carga', 'value' => 32.5, 'previous' => 30], $r['supino']['record']);
     }
 
     public function test_mais_reps_com_a_mesma_carga_e_recorde_de_1rm(): void
@@ -73,9 +73,9 @@ class AchievementsTest extends TestCase
         $this->treinar('2026-11-02', [[30, 8], [30, 8]]);
         $r = $this->treinar('2026-11-09', [[30, 10], [30, 9]]);
 
-        $this->assertSame('1rm', $r['supino']['recorde']['tipo']);
-        $this->assertEquals(40.0, $r['supino']['recorde']['valor']);    // 30 × (1 + 10/30)
-        $this->assertEquals(38.0, $r['supino']['recorde']['anterior']); // 30 × (1 + 8/30)
+        $this->assertSame('1rm', $r['supino']['record']['type']);
+        $this->assertEquals(40.0, $r['supino']['record']['value']);    // 30 × (1 + 10/30)
+        $this->assertEquals(38.0, $r['supino']['record']['previous']); // 30 × (1 + 8/30)
     }
 
     public function test_repetir_a_marca_nao_e_recorde(): void
@@ -83,7 +83,7 @@ class AchievementsTest extends TestCase
         $this->treinar('2026-11-02', [[30, 10], [30, 10]]);
         $r = $this->treinar('2026-11-09', [[30, 10], [30, 9]]);
 
-        $this->assertNull($r['supino']['recorde']);
+        $this->assertNull($r['supino']['record']);
     }
 
     public function test_peso_do_corpo_mais_reps_e_recorde_de_reps(): void
@@ -92,16 +92,16 @@ class AchievementsTest extends TestCase
         $s = $this->treinar('2026-11-09', [[30, 10]], 15)['sessao'];
 
         $this->getJson("/api/sessions/{$s}")
-            ->assertJsonPath('data.exercicios.1.recorde', ['tipo' => 'reps', 'valor' => 15, 'anterior' => 12]);
+            ->assertJsonPath('data.exercises.1.record', ['type' => 'reps', 'value' => 15, 'previous' => 12]);
     }
 
     public function test_topo_da_faixa_em_todas_as_series_fica_pronto_pra_subir(): void
     {
         $r = $this->treinar('2026-11-02', [[30, 12]]);
-        $this->assertNull($r['supino']['pronto_pra_subir']); // 1 de 2 séries: ainda não
+        $this->assertNull($r['supino']['ready_to_progress']); // 1 de 2 séries: ainda não
 
         $r = $this->treinar('2026-11-02', [[30, 12], [30, 12]]);
-        $this->assertEquals(['carga_kg' => 33], $r['supino']['pronto_pra_subir']);
+        $this->assertEquals(['load_kg' => 33], $r['supino']['ready_to_progress']);
     }
 
     public function test_resumo_so_aparece_com_o_treino_concluido(): void
@@ -109,19 +109,19 @@ class AchievementsTest extends TestCase
         $this->treinar('2026-11-02', [[30, 10], [30, 10]], 12);
         $s = $this->treinar('2026-11-09', [[32.5, 10], [32.5, 9]])['sessao'];
 
-        $this->getJson("/api/sessions/{$s}")->assertJsonPath('data.resumo', null); // flexão pendente
+        $this->getJson("/api/sessions/{$s}")->assertJsonPath('data.summary', null); // flexão pendente
 
-        $flexao = $this->getJson("/api/sessions/{$s}")->json('data.exercicios.1.id');
-        $this->putJson("/api/sessions/{$s}/exercises/{$flexao}/sets/1", ['carga_kg' => null, 'reps' => 15]);
+        $flexao = $this->getJson("/api/sessions/{$s}")->json('data.exercises.1.id');
+        $this->putJson("/api/sessions/{$s}/exercises/{$flexao}/sets/1", ['load_kg' => null, 'reps' => 15]);
 
-        $resumo = $this->getJson("/api/sessions/{$s}")->json('data.resumo');
+        $resumo = $this->getJson("/api/sessions/{$s}")->json('data.summary');
 
         $this->assertEquals(32.5 * 10 + 32.5 * 9, $resumo['volume_kg']);
-        $this->assertSame(3, $resumo['series']);
+        $this->assertSame(3, $resumo['sets']);
         $this->assertSame(10 + 9 + 15, $resumo['reps']);
-        $this->assertSame(3, $resumo['volume_vs_anterior_pct']); // 617,5 kg hoje vs 600 kg na semana anterior
-        $this->assertCount(2, $resumo['recordes']); // carga no supino + reps na flexão
-        $this->assertSame('Supino', $resumo['recordes'][0]['exercicio']);
+        $this->assertSame(3, $resumo['volume_vs_previous_pct']); // 617,5 kg hoje vs 600 kg na semana anterior
+        $this->assertCount(2, $resumo['records']); // carga no supino + reps na flexão
+        $this->assertSame('Supino', $resumo['records'][0]['exercise']);
     }
 
     public function test_sequencia_conta_semanas_cumpridas_seguidas(): void
@@ -136,7 +136,7 @@ class AchievementsTest extends TestCase
         $hoje = $this->treinar('2026-11-16', [[30, 10], [30, 10]], 15)['sessao'];
 
         // A semana de hoje agora está cumprida: 19/10 → 16/11 = 5 semanas seguidas.
-        $this->getJson("/api/sessions/{$hoje}")->assertJsonPath('data.resumo.semanas_seguidas', 5);
+        $this->getJson("/api/sessions/{$hoje}")->assertJsonPath('data.summary.week_streak', 5);
     }
 
     public function test_semana_em_andamento_nao_quebra_a_sequencia(): void

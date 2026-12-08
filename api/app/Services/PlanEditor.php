@@ -28,7 +28,7 @@ class PlanEditor
     {
         return DB::transaction(function () use ($dono, $autor, $data) {
             $plan = $dono->plans()->make([
-                'title' => $data['titulo'],
+                'title' => $data['title'],
                 'goal' => $data['goal'],
                 'level' => $data['level'],
                 'equipment' => $data['equipment'],
@@ -40,14 +40,14 @@ class PlanEditor
             $plan->updated_by = $autor->id;
             $plan->save();
 
-            foreach ($data['dias'] as $i => $dia) {
+            foreach ($data['days'] as $i => $dia) {
                 $day = $plan->days()->create([
-                    'weekday' => $dia['dia_semana'], 'position' => $i, 'name' => $dia['nome'], 'focus' => $dia['foco'],
+                    'weekday' => $dia['weekday'], 'position' => $i, 'name' => $dia['name'], 'focus' => $dia['focus'],
                 ]);
-                foreach ($dia['exercicios'] as $j => $ex) {
+                foreach ($dia['exercises'] as $j => $ex) {
                     $day->exercises()->create([
-                        'position' => $j, 'name' => $ex['nome'], 'sets' => $ex['series'],
-                        'reps' => $ex['repeticoes'], 'rest' => $ex['descanso'],
+                        'position' => $j, 'name' => $ex['name'], 'sets' => $ex['sets'],
+                        'reps' => $ex['reps'], 'rest' => $ex['rest'],
                     ]);
                 }
             }
@@ -63,16 +63,16 @@ class PlanEditor
     public function apply(WorkoutPlan $plan, array $data, User $autor): WorkoutPlan
     {
         $plan->loadMissing('days.exercises');
-        $this->assertIdsBelongToPlan($plan, $data['dias']);
+        $this->assertIdsBelongToPlan($plan, $data['days']);
 
         DB::transaction(function () use ($plan, $data, $autor) {
             // Compara-e-troca atômico: só atualiza se a versão ainda for a que a pessoa abriu.
             // Num único UPDATE, não há janela entre "conferir" e "gravar" para outra edição entrar.
             $atualizou = WorkoutPlan::whereKey($plan->id)
-                ->where('version', $data['versao'])
+                ->where('version', $data['version'])
                 ->update([
-                    'title' => $data['titulo'],
-                    'version' => $data['versao'] + 1,
+                    'title' => $data['title'],
+                    'version' => $data['version'] + 1,
                     'updated_by' => $autor->id, // "editado por" — o aluno ou o personal
                     'updated_at' => now(),
                 ]);
@@ -81,7 +81,7 @@ class PlanEditor
                 throw new PlanVersionConflict;
             }
 
-            $this->syncDays($plan, $data['dias']);
+            $this->syncDays($plan, $data['days']);
         });
 
         return $plan->refresh()->load('days.exercises');
@@ -100,13 +100,13 @@ class PlanEditor
         $plan->days()->whereIn('id', $mantidos)->update(['weekday' => DB::raw('weekday + 10')]);
 
         foreach (array_values($dias) as $pos => $dia) {
-            $campos = ['weekday' => $dia['dia_semana'], 'position' => $pos, 'name' => $dia['nome'], 'focus' => $dia['foco']];
+            $campos = ['weekday' => $dia['weekday'], 'position' => $pos, 'name' => $dia['name'], 'focus' => $dia['focus']];
 
             $day = isset($dia['id'])
                 ? tap($plan->days()->findOrFail($dia['id']))->update($campos)
                 : $plan->days()->create($campos);
 
-            $this->syncExercises($day, $dia['exercicios']);
+            $this->syncExercises($day, $dia['exercises']);
         }
     }
 
@@ -120,10 +120,10 @@ class PlanEditor
         foreach (array_values($exercicios) as $pos => $ex) {
             $campos = [
                 'position' => $pos,
-                'name' => $ex['nome'],
-                'sets' => $ex['series'],
-                'reps' => $ex['repeticoes'],
-                'rest' => $ex['descanso'],
+                'name' => $ex['name'],
+                'sets' => $ex['sets'],
+                'reps' => $ex['reps'],
+                'rest' => $ex['rest'],
             ];
 
             isset($ex['id'])
@@ -144,17 +144,17 @@ class PlanEditor
             $diaId = $dia['id'] ?? null;
 
             if ($diaId !== null && ! $exerciciosPorDia->has($diaId)) {
-                throw ValidationException::withMessages(["dias.{$i}.id" => 'Dia que não é deste plano.']);
+                throw ValidationException::withMessages(["days.{$i}.id" => 'Dia que não é deste plano.']);
             }
 
-            foreach ($dia['exercicios'] as $j => $ex) {
+            foreach ($dia['exercises'] as $j => $ex) {
                 $exId = $ex['id'] ?? null;
                 if ($exId === null) {
                     continue;
                 }
                 if ($diaId === null || ! in_array($exId, $exerciciosPorDia[$diaId], true)) {
                     throw ValidationException::withMessages([
-                        "dias.{$i}.exercicios.{$j}.id" => 'Exercício que não é deste dia do plano.',
+                        "days.{$i}.exercises.{$j}.id" => 'Exercício que não é deste dia do plano.',
                     ]);
                 }
             }

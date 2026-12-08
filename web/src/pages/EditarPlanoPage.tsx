@@ -11,21 +11,21 @@ const novaChave = () => `novo-${++contador}`
 
 function paraRascunho(p: PlanoSalvo): Rascunho {
   return {
-    versao: p.versao,
-    titulo: p.titulo,
-    dias: p.dias.map((d) => ({
+    version: p.version,
+    title: p.title,
+    days: p.days.map((d) => ({
       chave: `dia-${d.id}`,
       id: d.id,
-      dia_semana: d.dia_semana,
-      nome: d.nome,
-      foco: d.foco,
-      exercicios: d.exercicios.map((e) => ({
+      weekday: d.weekday,
+      name: d.name,
+      focus: d.focus,
+      exercises: d.exercises.map((e) => ({
         chave: `ex-${e.id}`,
         id: e.id,
-        nome: e.nome,
-        series: e.series,
-        repeticoes: e.repeticoes,
-        descanso: e.descanso,
+        name: e.name,
+        sets: e.sets,
+        reps: e.reps,
+        rest: e.rest,
       })),
     })),
   }
@@ -34,21 +34,21 @@ function paraRascunho(p: PlanoSalvo): Rascunho {
 // O que vai para a API: só os campos que ela espera (sem as chaves da tela), dias na ordem da semana.
 function paraEnvio(r: Rascunho): PlanoEditado {
   return {
-    versao: r.versao,
-    titulo: r.titulo,
-    dias: [...r.dias]
-      .sort((a, b) => a.dia_semana - b.dia_semana)
+    version: r.version,
+    title: r.title,
+    days: [...r.days]
+      .sort((a, b) => a.weekday - b.weekday)
       .map((d) => ({
         id: d.id,
-        dia_semana: d.dia_semana,
-        nome: d.nome,
-        foco: d.foco,
-        exercicios: d.exercicios.map((e) => ({
+        weekday: d.weekday,
+        name: d.name,
+        focus: d.focus,
+        exercises: d.exercises.map((e) => ({
           id: e.id,
-          nome: e.nome,
-          series: e.series,
-          repeticoes: e.repeticoes,
-          descanso: e.descanso,
+          name: e.name,
+          sets: e.sets,
+          reps: e.reps,
+          rest: e.rest,
         })),
       })),
   }
@@ -81,8 +81,8 @@ export function EditarPlanoPage() {
         .estouEditando(planoId)
         .then((r) => {
           if (!ativo) return
-          setOutrosEditando(r.editando_agora)
-          setVersaoNoServidor(r.versao)
+          setOutrosEditando(r.editing_now)
+          setVersaoNoServidor(r.version)
         })
         .catch(() => {}) // aviso é só informativo: se falhar, o editor segue normal
     avisar()
@@ -136,10 +136,10 @@ export function EditarPlanoPage() {
 
   // ---------- alterações no rascunho (sempre imutáveis: cria cópias) ----------
   const mudarDia = (chave: string, mudanca: Partial<DiaRascunho>) =>
-    setRascunho((r) => r && { ...r, dias: r.dias.map((d) => (d.chave === chave ? { ...d, ...mudanca } : d)) })
+    setRascunho((r) => r && { ...r, days: r.days.map((d) => (d.chave === chave ? { ...d, ...mudanca } : d)) })
 
   const mudarExercicios = (diaChave: string, fn: (lista: ExercicioRascunho[]) => ExercicioRascunho[]) =>
-    setRascunho((r) => r && { ...r, dias: r.dias.map((d) => (d.chave === diaChave ? { ...d, exercicios: fn(d.exercicios) } : d)) })
+    setRascunho((r) => r && { ...r, days: r.days.map((d) => (d.chave === diaChave ? { ...d, exercises: fn(d.exercises) } : d)) })
 
   const mudarExercicio = (diaChave: string, exChave: string, mudanca: Partial<ExercicioRascunho>) =>
     mudarExercicios(diaChave, (lista) => lista.map((e) => (e.chave === exChave ? { ...e, ...mudanca } : e)))
@@ -151,14 +151,14 @@ export function EditarPlanoPage() {
       return nova
     })
 
-  const diasUsados = rascunho.dias.map((d) => d.dia_semana)
+  const diasUsados = rascunho.days.map((d) => d.weekday)
 
   function adicionarDia() {
     const livre = DIAS_SEMANA.find((d) => !diasUsados.includes(d.v))
     if (!livre) return
-    setRascunho((r) => r && { ...r, dias: [...r.dias, {
-      chave: novaChave(), dia_semana: livre.v, nome: `Dia ${String.fromCharCode(65 + r.dias.length)}`, foco: '',
-      exercicios: [{ chave: novaChave(), nome: '', series: 3, repeticoes: '10-12', descanso: '60s' }],
+    setRascunho((r) => r && { ...r, days: [...r.days, {
+      chave: novaChave(), weekday: livre.v, name: `Dia ${String.fromCharCode(65 + r.days.length)}`, focus: '',
+      exercises: [{ chave: novaChave(), name: '', sets: 3, reps: '10-12', rest: '60s' }],
     }] })
   }
 
@@ -168,8 +168,8 @@ export function EditarPlanoPage() {
     setOpinando(true)
     setErros([])
     try {
-      const { titulo, dias } = paraEnvio(rascunho) // a opinião não usa a versão
-      setOpiniao(await api.opinarPlano(Number(id), { titulo, dias }))
+      const { title, days } = paraEnvio(rascunho) // a opinião não usa a versão
+      setOpiniao(await api.opinarPlano(Number(id), { title, days }))
       setOpiniaoDe(envioAtual)
     } catch (err) {
       setErros(err instanceof ErroApi && Object.keys(err.campos).length
@@ -180,16 +180,16 @@ export function EditarPlanoPage() {
     }
   }
 
-  async function salvar(versao = rascunho!.versao) {
+  async function salvar(versao = rascunho!.version) {
     setSalvando(true)
     setErros([])
     setConflito(null)
     try {
-      const salvo = await api.atualizarPlano(Number(id), paraEnvio({ ...rascunho!, versao }))
+      const salvo = await api.atualizarPlano(Number(id), paraEnvio({ ...rascunho!, version: versao }))
       navigate(`/treinos/${salvo.id}`)
     } catch (err) {
       if (err instanceof ErroApi && err.status === 409) {
-        setConflito((err.dados as { plano_atual: PlanoSalvo }).plano_atual)
+        setConflito((err.dados as { current_plan: PlanoSalvo }).current_plan)
       } else if (err instanceof ErroApi && Object.keys(err.campos).length) {
         setErros([...new Set(Object.values(err.campos).map((m) => m[0]))])
       } else {
@@ -209,7 +209,7 @@ export function EditarPlanoPage() {
   }
 
   // ...ou salvar as minhas por cima, agora conscientemente, a partir da versão atual.
-  const salvarPorCima = () => conflito && salvar(conflito.versao)
+  const salvarPorCima = () => conflito && salvar(conflito.version)
 
   return (
     <section className="editor">
@@ -217,91 +217,91 @@ export function EditarPlanoPage() {
 
       <label className="editor-titulo">
         Título do plano
-        <input value={rascunho.titulo} onChange={(e) => setRascunho({ ...rascunho, titulo: e.target.value })} />
+        <input value={rascunho.title} onChange={(e) => setRascunho({ ...rascunho, title: e.target.value })} />
       </label>
 
       <EditandoAgora pessoas={outrosEditando} noEditor />
       {/* Alguém já salvou uma versão nova enquanto você edita: avisa antes do 409 */}
-      {versaoNoServidor !== null && versaoNoServidor > rascunho.versao && !conflito && (
+      {versaoNoServidor !== null && versaoNoServidor > rascunho.version && !conflito && (
         <div className="editando-agora" role="status">
           ⚠️ Uma nova versão deste plano foi salva enquanto você editava. Ao salvar, você vai escolher entre manter a sua ou a outra.
         </div>
       )}
 
-      {original && !original.e_meu && original.dono && (
-        <p className="contexto">Editando o plano de <strong>{original.dono.nome}</strong>.</p>
+      {original && !original.is_mine && original.owner && (
+        <p className="contexto">Editando o plano de <strong>{original.owner.name}</strong>.</p>
       )}
 
       <p className="contexto">
         Mudar o nome de um exercício mantém o histórico dele. Para trocar de exercício, remova e adicione outro.
       </p>
 
-      {[...rascunho.dias]
-        .sort((a, b) => a.dia_semana - b.dia_semana)
+      {[...rascunho.days]
+        .sort((a, b) => a.weekday - b.weekday)
         .map((dia) => (
           <div className="card editor-dia" key={dia.chave}>
             <div className="editor-dia-topo">
               <select
-                value={dia.dia_semana}
-                onChange={(e) => mudarDia(dia.chave, { dia_semana: Number(e.target.value) })}
+                value={dia.weekday}
+                onChange={(e) => mudarDia(dia.chave, { weekday: Number(e.target.value) })}
                 aria-label="Dia da semana"
               >
                 {DIAS_SEMANA.map((d) => (
-                  <option key={d.v} value={d.v} disabled={d.v !== dia.dia_semana && diasUsados.includes(d.v)}>
+                  <option key={d.v} value={d.v} disabled={d.v !== dia.weekday && diasUsados.includes(d.v)}>
                     {d.longo}
                   </option>
                 ))}
               </select>
-              {rascunho.dias.length > 1 && (
+              {rascunho.days.length > 1 && (
                 <button
                   type="button"
                   className="link-botao perigo-texto"
-                  onClick={() => setRascunho({ ...rascunho, dias: rascunho.dias.filter((d) => d.chave !== dia.chave) })}
+                  onClick={() => setRascunho({ ...rascunho, days: rascunho.days.filter((d) => d.chave !== dia.chave) })}
                 >
                   Remover dia
                 </button>
               )}
             </div>
             <div className="editor-linha">
-              <input value={dia.nome} onChange={(e) => mudarDia(dia.chave, { nome: e.target.value })} aria-label="Nome do dia" placeholder="Nome do dia" />
-              <input value={dia.foco} onChange={(e) => mudarDia(dia.chave, { foco: e.target.value })} aria-label="Foco do dia" placeholder="Foco (ex.: peito, tríceps)" />
+              <input value={dia.name} onChange={(e) => mudarDia(dia.chave, { name: e.target.value })} aria-label="Nome do dia" placeholder="Nome do dia" />
+              <input value={dia.focus} onChange={(e) => mudarDia(dia.chave, { focus: e.target.value })} aria-label="Foco do dia" placeholder="Foco (ex.: peito, tríceps)" />
             </div>
 
             <ul className="editor-exercicios">
-              {dia.exercicios.map((ex, i) => (
+              {dia.exercises.map((ex, i) => (
                 <li key={ex.chave}>
                   <input
                     className="editor-ex-nome"
-                    value={ex.nome}
+                    value={ex.name}
                     placeholder="Nome do exercício"
                     aria-label="Nome do exercício"
-                    onChange={(e) => mudarExercicio(dia.chave, ex.chave, { nome: e.target.value })}
+                    onChange={(e) => mudarExercicio(dia.chave, ex.chave, { name: e.target.value })}
                   />
                   <div className="editor-ex-numeros">
                     <label>
                       Séries
                       <input
                         inputMode="numeric"
-                        value={ex.series}
-                        onChange={(e) => mudarExercicio(dia.chave, ex.chave, { series: Number(e.target.value.replace(/\D/g, '')) || 0 })}
+                        value={ex.sets}
+                        onChange={(e) => mudarExercicio(dia.chave, ex.chave, { sets: Number(e.target.value.replace(/\D/g, '')) || 0 })}
                       />
                     </label>
                     <label>
                       Reps
-                      <input value={ex.repeticoes} onChange={(e) => mudarExercicio(dia.chave, ex.chave, { repeticoes: e.target.value })} />
+                      <input value={ex.reps} onChange={(e) => mudarExercicio(dia.chave, ex.chave, { reps: e.target.value })} />
                     </label>
                     <label>
                       Descanso
-                      <input value={ex.descanso} onChange={(e) => mudarExercicio(dia.chave, ex.chave, { descanso: e.target.value })} />
+                      <input value={ex.rest} onChange={(e) => mudarExercicio(dia.chave, ex.chave, { rest: e.target.value })} />
                     </label>
                     <div className="editor-ex-acoes">
-                      <button type="button" disabled={i === 0} onClick={() => mover(dia.chave, i, -1)} aria-label={`Subir ${ex.nome}`}>↑</button>
-                      <button type="button" disabled={i === dia.exercicios.length - 1} onClick={() => mover(dia.chave, i, 1)} aria-label={`Descer ${ex.nome}`}>↓</button>
+                      <button type="button" disabled={i === 0} onClick={() => mover(dia.chave, i, -1)} aria-label={`Subir ${ex.name}`}>↑</button>
+                      <button type="button" disabled={i === dia.exercises.length - 1} onClick={() => mover(dia.chave, i, 1)} aria-label={`Descer ${ex.name}`}>↓</button>
                       <button
                         type="button"
-                        disabled={dia.exercicios.length === 1}
+                        disabled={dia.exercises.length === 1}
                         onClick={() => mudarExercicios(dia.chave, (l) => l.filter((e) => e.chave !== ex.chave))}
-                        aria-label={`Remover ${ex.nome}`}
+                        aria-label={`Remover ${ex.name}`}
                       >
                         ×
                       </button>
@@ -313,14 +313,14 @@ export function EditarPlanoPage() {
             <button
               type="button"
               className="link-botao"
-              onClick={() => mudarExercicios(dia.chave, (l) => [...l, { chave: novaChave(), nome: '', series: 3, repeticoes: '10-12', descanso: '60s' }])}
+              onClick={() => mudarExercicios(dia.chave, (l) => [...l, { chave: novaChave(), name: '', sets: 3, reps: '10-12', rest: '60s' }])}
             >
               + Adicionar exercício
             </button>
           </div>
         ))}
 
-      {rascunho.dias.length < 7 && (
+      {rascunho.days.length < 7 && (
         <button type="button" className="link-botao" onClick={adicionarDia}>+ Adicionar dia de treino</button>
       )}
 
@@ -349,14 +349,14 @@ export function EditarPlanoPage() {
           {opiniaoDesatualizada && (
             <p className="contexto">Você mudou o plano depois desta opinião. Peça de novo se quiser.</p>
           )}
-          {opiniao.resumo && <p className="opiniao-resumo">{opiniao.resumo}</p>}
+          {opiniao.summary && <p className="opiniao-resumo">{opiniao.summary}</p>}
           <ul>
-            {opiniao.observacoes.map((o, i) => (
-              <li key={i} className={`nivel-${o.nivel}`}>
-                <span aria-hidden="true">{ICONE_NIVEL[o.nivel]}</span>
+            {opiniao.notes.map((o, i) => (
+              <li key={i} className={`nivel-${o.level}`}>
+                <span aria-hidden="true">{ICONE_NIVEL[o.level]}</span>
                 <span>
-                  {o.dia && <strong>{o.dia}: </strong>}
-                  {o.mensagem}
+                  {o.day && <strong>{o.day}: </strong>}
+                  {o.message}
                 </span>
               </li>
             ))}

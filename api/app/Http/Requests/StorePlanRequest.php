@@ -23,7 +23,7 @@ class StorePlanRequest extends FormRequest
         return [
             ...self::paramRules(),
             ...self::planStructureRules(),
-            'dias.*.dia_semana' => 'required|integer|between:1,7|distinct',
+            'days.*.weekday' => 'required|integer|between:1,7|distinct',
         ];
     }
 
@@ -44,15 +44,15 @@ class StorePlanRequest extends FormRequest
     public static function planStructureRules(): array
     {
         return [
-            'titulo' => 'required|string|max:120',
-            'dias' => 'required|array|min:1|max:7',
-            'dias.*.nome' => 'required|string|max:120',
-            'dias.*.foco' => 'required|string|max:120',
-            'dias.*.exercicios' => 'required|array|min:1|max:20',
-            'dias.*.exercicios.*.nome' => 'required|string|max:120',
-            'dias.*.exercicios.*.series' => 'required|integer|between:1,20',
-            'dias.*.exercicios.*.repeticoes' => 'required|string|max:30',
-            'dias.*.exercicios.*.descanso' => 'required|string|max:30',
+            'title' => 'required|string|max:120',
+            'days' => 'required|array|min:1|max:7',
+            'days.*.name' => 'required|string|max:120',
+            'days.*.focus' => 'required|string|max:120',
+            'days.*.exercises' => 'required|array|min:1|max:20',
+            'days.*.exercises.*.name' => 'required|string|max:120',
+            'days.*.exercises.*.sets' => 'required|integer|between:1,20',
+            'days.*.exercises.*.reps' => 'required|string|max:30',
+            'days.*.exercises.*.rest' => 'required|string|max:30',
         ];
     }
 }

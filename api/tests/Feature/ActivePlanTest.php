@@ -19,12 +19,12 @@ class ActivePlanTest extends TestCase
             'goal' => 'hipertrofia',
             'level' => 'iniciante',
             'equipment' => 'academia_completa',
-            'titulo' => $titulo,
-            'dias' => [[
-                'dia_semana' => 1,
-                'nome' => 'Dia A',
-                'foco' => 'Peito',
-                'exercicios' => [['nome' => 'Supino', 'series' => 4, 'repeticoes' => '8-12', 'descanso' => '60s']],
+            'title' => $titulo,
+            'days' => [[
+                'weekday' => 1,
+                'name' => 'Dia A',
+                'focus' => 'Peito',
+                'exercises' => [['name' => 'Supino', 'sets' => 4, 'reps' => '8-12', 'rest' => '60s']],
             ]],
         ])->assertCreated()->json('data.id');
     }
@@ -33,7 +33,7 @@ class ActivePlanTest extends TestCase
     {
         $id = $this->salvarPlano('Primeiro');
 
-        $this->getJson("/api/plans/{$id}")->assertJsonPath('data.ativo', true);
+        $this->getJson("/api/plans/{$id}")->assertJsonPath('data.is_active', true);
     }
 
     public function test_salvar_outro_plano_nao_troca_o_ativo(): void
@@ -41,8 +41,8 @@ class ActivePlanTest extends TestCase
         $primeiro = $this->salvarPlano('Primeiro');
         $segundo = $this->salvarPlano('Segundo');
 
-        $this->getJson("/api/plans/{$primeiro}")->assertJsonPath('data.ativo', true);
-        $this->getJson("/api/plans/{$segundo}")->assertJsonPath('data.ativo', false);
+        $this->getJson("/api/plans/{$primeiro}")->assertJsonPath('data.is_active', true);
+        $this->getJson("/api/plans/{$segundo}")->assertJsonPath('data.is_active', false);
     }
 
     public function test_ativar_um_plano_desativa_o_anterior(): void
@@ -52,9 +52,9 @@ class ActivePlanTest extends TestCase
 
         $this->postJson("/api/plans/{$segundo}/activate")
             ->assertOk()
-            ->assertJsonPath('data.ativo', true);
+            ->assertJsonPath('data.is_active', true);
 
-        $this->getJson("/api/plans/{$primeiro}")->assertJsonPath('data.ativo', false);
+        $this->getJson("/api/plans/{$primeiro}")->assertJsonPath('data.is_active', false);
         $this->assertSame(1, WorkoutPlan::where('is_active', true)->count());
     }
 
@@ -62,7 +62,7 @@ class ActivePlanTest extends TestCase
     {
         $id = $this->salvarPlano('Primeiro');
 
-        $this->postJson("/api/plans/{$id}/activate")->assertOk()->assertJsonPath('data.ativo', true);
+        $this->postJson("/api/plans/{$id}/activate")->assertOk()->assertJsonPath('data.is_active', true);
     }
 
     public function test_excluir_o_plano_ativo_deixa_nenhum_ativo(): void

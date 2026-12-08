@@ -18,7 +18,7 @@ class AuthTest extends TestCase
             'email' => 'rafael@exemplo.com',
             'password' => 'senha-segura',
             'password_confirmation' => 'senha-segura',
-        ])->assertCreated()->assertJson(['nome' => 'Rafael', 'email' => 'rafael@exemplo.com']);
+        ])->assertCreated()->assertJson(['name' => 'Rafael', 'email' => 'rafael@exemplo.com']);
 
         $this->assertAuthenticated();
         $this->assertTrue(Hash::check('senha-segura', User::first()->password)); // gravada com hash

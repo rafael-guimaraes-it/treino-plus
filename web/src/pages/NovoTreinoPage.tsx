@@ -24,7 +24,8 @@ const EQUIPAMENTOS = [
 
 // Rascunho no sessionStorage: um F5 na revisão não perde o treino gerado (nem a cota gasta).
 // sessionStorage e não localStorage: some quando a aba fecha, não fica lixo antigo.
-const CHAVE_RASCUNHO_BASE = 'treino-plus:rascunho'
+// v2: o formato do plano mudou (contrato em inglês); rascunho antigo é ignorado.
+const CHAVE_RASCUNHO_BASE = 'treino-plus:rascunho:v2'
 type Rascunho = { form: Form; plano: Plano | null }
 
 const FORM_INICIAL: Form = {
@@ -113,7 +114,7 @@ export function NovoTreinoPage() {
   if (plano) {
     return (
       <section className="resultado">
-        <h2>{plano.titulo}</h2>
+        <h2>{plano.title}</h2>
         <p className="contexto">Revise o treino. Ele só é guardado quando você salvar.</p>
 
         <div className="acoes">
@@ -128,7 +129,7 @@ export function NovoTreinoPage() {
         {erro && <div className="card erro">⚠️ {erro}</div>}
 
         <div className="dias">
-          {plano.dias.map((dia, i) => (
+          {plano.days.map((dia, i) => (
             <DiaTreino key={i} dia={dia} />
           ))}
         </div>

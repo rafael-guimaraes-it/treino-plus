@@ -28,16 +28,16 @@ class ProgressionRule
             return null;
         }
 
-        $carga = self::cargaDeTrabalho($ultimo['series']);
+        $carga = self::cargaDeTrabalho($ultimo['sets']);
         if ($carga === null) {
             return null; // só peso do corpo: não há carga para sugerir
         }
 
         [$min, $max] = $faixa;
-        $repsNaCarga = self::repsNaCarga($ultimo['series'], $carga);
+        $repsNaCarga = self::repsNaCarga($ultimo['sets'], $carga);
         $textoFaixa = $min === $max ? (string) $min : "{$min}-{$max}";
 
-        $completouTudo = count($ultimo['series']) >= $seriesPlanejadas
+        $completouTudo = count($ultimo['sets']) >= $seriesPlanejadas
             && count($repsNaCarga) >= $seriesPlanejadas
             && min($repsNaCarga) >= $max;
 
@@ -46,32 +46,32 @@ class ProgressionRule
             $percentual = (int) round(($nova / $carga - 1) * 100);
 
             return [
-                'carga_kg' => $nova,
+                'load_kg' => $nova,
                 'reps' => (string) $min,
-                'motivo' => "Você fez {$max} reps em todas as séries com ".self::kg($carga).". Suba {$percentual}% para ".self::kg($nova)." e recomece em {$min}.",
+                'reason' => "Você fez {$max} reps em todas as séries com ".self::kg($carga).". Suba {$percentual}% para ".self::kg($nova)." e recomece em {$min}.",
             ];
         }
 
         $anterior = $treinos[1] ?? null;
         $abaixoAgora = min($repsNaCarga) < $min;
         $abaixoAntes = $anterior
-            && self::cargaDeTrabalho($anterior['series']) === $carga
-            && min(self::repsNaCarga($anterior['series'], $carga)) < $min;
+            && self::cargaDeTrabalho($anterior['sets']) === $carga
+            && min(self::repsNaCarga($anterior['sets'], $carga)) < $min;
 
         if ($abaixoAgora && $abaixoAntes) {
             $nova = self::arredondar($carga * 0.9);
 
             return [
-                'carga_kg' => $nova,
+                'load_kg' => $nova,
                 'reps' => $textoFaixa,
-                'motivo' => 'Dois treinos abaixo de '.$min.' reps com '.self::kg($carga).'. Reduza para '.self::kg($nova).' e reconstrua.',
+                'reason' => 'Dois treinos abaixo de '.$min.' reps com '.self::kg($carga).'. Reduza para '.self::kg($nova).' e reconstrua.',
             ];
         }
 
         return [
-            'carga_kg' => $carga,
+            'load_kg' => $carga,
             'reps' => $textoFaixa,
-            'motivo' => 'Mantenha '.self::kg($carga)." e busque {$max} reps em todas as séries antes de subir.",
+            'reason' => 'Mantenha '.self::kg($carga)." e busque {$max} reps em todas as séries antes de subir.",
         ];
     }
 
@@ -100,14 +100,14 @@ class ProgressionRule
     /** Carga de trabalho = a maior carga usada no treino. */
     public static function cargaDeTrabalho(array $series): ?float
     {
-        $cargas = array_filter(array_column($series, 'carga_kg'), fn ($c) => $c !== null);
+        $cargas = array_filter(array_column($series, 'load_kg'), fn ($c) => $c !== null);
 
         return $cargas ? (float) max($cargas) : null;
     }
 
     private static function repsNaCarga(array $series, float $carga): array
     {
-        return array_column(array_filter($series, fn ($s) => (float) $s['carga_kg'] === $carga), 'reps');
+        return array_column(array_filter($series, fn ($s) => (float) $s['load_kg'] === $carga), 'reps');
     }
 
     /**

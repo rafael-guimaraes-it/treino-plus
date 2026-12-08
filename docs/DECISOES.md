@@ -54,7 +54,8 @@ O *porquê* de cada escolha técnica, agrupado por tema. O [README](../README.md
 - **Trocar dois dias de lugar** (segunda ↔ quarta) bateria no índice único (plano, dia) no meio da operação; os dias passam por valores provisórios antes dos definitivos.
 - **Os ids enviados na edição precisam ser do próprio plano** (e o exercício, do mesmo dia). Sem isso, mandar o id de um exercício alheio o "puxaria" para o seu plano.
 - **Carga em `decimal`, não `float`:** 32,5 kg volta 32,5.
-- **API Resources separam o banco do contrato JSON.** Colunas em inglês, API em português; renomear uma coluna não quebra o front.
+- **API Resources separam o banco do contrato JSON.** Renomear uma coluna não quebra o front: só o Resource muda.
+- **Código e contrato em inglês, produto em português.** Colunas, chaves do JSON, rotas da API e o formato que a IA devolve estão em inglês (o padrão de quem vai ler e integrar o código). O que o usuário lê continua em português: mensagens de validação, o motivo da sugestão de carga, a interface. No começo a API misturava os dois (`goal` na entrada, `titulo` na saída), e isso foi padronizado antes do deploy, enquanto ainda não havia ninguém consumindo a API.
 - **Gravações em transação** (tudo ou nada), e o back valida de novo tudo que vem do navegador.
 
 ## Comemorações

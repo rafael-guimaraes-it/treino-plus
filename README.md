@@ -102,12 +102,12 @@ Serviços (`api/app/Services`):
 |---|---|---|
 | POST | `/api/register` · `/api/login` · `/api/logout` | Conta (sessão com cookie) |
 | GET | `/api/me` | Quem está logado (papel, situação de personal, código de convite) |
-| POST | `/api/me/personal/preview` | Aluno confere de quem é o código (sem vincular) |
-| POST · DELETE | `/api/me/personal` | Aluno confirma o vínculo ou se desvincula do personal |
+| POST | `/api/me/trainer/preview` | Aluno confere de quem é o código (sem vincular) |
+| POST · DELETE | `/api/me/trainer` | Aluno confirma o vínculo ou se desvincula do personal |
 | POST | `/api/me/invite-code` | Personal aprovado gera um código novo |
-| GET | `/api/alunos` · `/api/alunos/{id}` | Personal: alunos, planos e últimos treinos de cada um |
-| POST | `/api/alunos/{id}/plans` | Personal salva um plano para o aluno |
-| GET | `/api/alunos/{id}/progress` | Personal: progresso do aluno |
+| GET | `/api/students` · `/api/students/{id}` | Personal: alunos, planos e últimos treinos de cada um |
+| POST | `/api/students/{id}/plans` | Personal salva um plano para o aluno |
+| GET | `/api/students/{id}/progress` | Personal: progresso do aluno |
 | POST | `/api/plan/generate` | Gera um plano com a IA (não grava) |
 | GET · POST | `/api/plans` | Lista / salva planos |
 | GET · PUT · DELETE | `/api/plans/{id}` | Plano completo / salva a edição (409 se mudou no meio) / exclui (o histórico fica) |

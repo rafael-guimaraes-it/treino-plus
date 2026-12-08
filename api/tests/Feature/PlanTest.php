@@ -40,12 +40,12 @@ class PlanTest extends TestCase
     private function planoDaIa(int $dias): array
     {
         return [
-            'titulo' => 'Plano de teste',
-            'dias' => array_map(fn ($i) => [
-                'nome' => "Dia {$i}",
-                'foco' => 'Peito',
-                'exercicios' => [
-                    ['nome' => 'Supino', 'series' => 4, 'repeticoes' => '8-12', 'descanso' => '60s'],
+            'title' => 'Plano de teste',
+            'days' => array_map(fn ($i) => [
+                'name' => "Dia {$i}",
+                'focus' => 'Peito',
+                'exercises' => [
+                    ['name' => 'Supino', 'sets' => 4, 'reps' => '8-12', 'rest' => '60s'],
                 ],
             ], range(1, $dias)),
         ];
@@ -69,8 +69,8 @@ class PlanTest extends TestCase
     private function planoParaSalvar(): array
     {
         $plano = $this->planoDaIa(2);
-        $plano['dias'][0]['dia_semana'] = 1;
-        $plano['dias'][1]['dia_semana'] = 4;
+        $plano['days'][0]['weekday'] = 1;
+        $plano['days'][1]['weekday'] = 4;
 
         return [...$this->params(), ...$plano];
     }
@@ -85,9 +85,9 @@ class PlanTest extends TestCase
         $resp = $this->postJson('/api/plan/generate', [...$this->params(), 'weekdays' => [5, 1, 3]]);
 
         $resp->assertOk()
-            ->assertJsonPath('dias.0.dia_semana', 1)
-            ->assertJsonPath('dias.1.dia_semana', 3)
-            ->assertJsonPath('dias.2.dia_semana', 5);
+            ->assertJsonPath('days.0.weekday', 1)
+            ->assertJsonPath('days.1.weekday', 3)
+            ->assertJsonPath('days.2.weekday', 5);
 
         // O prompt enviado à IA cita os dias escolhidos.
         Http::assertSent(fn (Request $r) => str_contains(
@@ -120,7 +120,7 @@ class PlanTest extends TestCase
     public function test_rejeita_resposta_da_ia_fora_do_formato(): void
     {
         $plano = $this->planoDaIa(1);
-        unset($plano['dias'][0]['exercicios']);
+        unset($plano['days'][0]['exercises']);
         $this->fakeGemini($plano);
 
         $this->postJson('/api/plan/generate', [...$this->params(), 'weekdays' => [1]])
@@ -130,12 +130,12 @@ class PlanTest extends TestCase
     public function test_corrige_repeticoes_numericas_vindas_da_ia(): void
     {
         $plano = $this->planoDaIa(1);
-        $plano['dias'][0]['exercicios'][0]['repeticoes'] = 10; // número em vez de texto
+        $plano['days'][0]['exercises'][0]['reps'] = 10; // número em vez de texto
         $this->fakeGemini($plano);
 
         $this->postJson('/api/plan/generate', [...$this->params(), 'weekdays' => [2]])
             ->assertOk()
-            ->assertJsonPath('dias.0.exercicios.0.repeticoes', '10');
+            ->assertJsonPath('days.0.exercises.0.reps', '10');
     }
 
     public function test_nao_repete_a_chamada_quando_a_cota_estoura_429(): void
@@ -188,9 +188,9 @@ class PlanTest extends TestCase
         $resp = $this->postJson('/api/plans', $this->planoParaSalvar());
 
         $resp->assertCreated()
-            ->assertJsonPath('data.titulo', 'Plano de teste')
-            ->assertJsonPath('data.dias.1.dia_semana', 4)
-            ->assertJsonPath('data.dias.0.exercicios.0.nome', 'Supino');
+            ->assertJsonPath('data.title', 'Plano de teste')
+            ->assertJsonPath('data.days.1.weekday', 4)
+            ->assertJsonPath('data.days.0.exercises.0.name', 'Supino');
 
         $this->assertDatabaseCount('workout_plans', 1);
         $this->assertDatabaseCount('plan_days', 2);
@@ -200,11 +200,11 @@ class PlanTest extends TestCase
     public function test_nao_salva_plano_adulterado(): void
     {
         $payload = $this->planoParaSalvar();
-        $payload['dias'][0]['exercicios'][0]['series'] = 'muitas';
+        $payload['days'][0]['exercises'][0]['sets'] = 'muitas';
 
         $this->postJson('/api/plans', $payload)
             ->assertStatus(422)
-            ->assertJsonValidationErrors('dias.0.exercicios.0.series');
+            ->assertJsonValidationErrors('days.0.exercises.0.sets');
 
         $this->assertDatabaseCount('workout_plans', 0);
     }
@@ -212,7 +212,7 @@ class PlanTest extends TestCase
     public function test_nao_salva_dois_treinos_no_mesmo_dia_da_semana(): void
     {
         $payload = $this->planoParaSalvar();
-        $payload['dias'][1]['dia_semana'] = 1; // duas segundas
+        $payload['days'][1]['weekday'] = 1; // duas segundas
 
         $this->postJson('/api/plans', $payload)->assertStatus(422);
     }
@@ -228,7 +228,7 @@ class PlanTest extends TestCase
 
         $this->getJson("/api/plans/{$id}")
             ->assertOk()
-            ->assertJsonPath('data.dias.0.exercicios.0.series', 4);
+            ->assertJsonPath('data.days.0.exercises.0.sets', 4);
     }
 
     public function test_excluir_plano_apaga_dias_e_exercicios_junto(): void

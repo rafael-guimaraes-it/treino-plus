@@ -10,7 +10,7 @@ export function AlunosPage() {
   const { usuario } = useAuth()
   const [alunos, setAlunos] = useState<AlunoResumo[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
-  const aprovado = usuario?.situacao_personal === 'aprovado'
+  const aprovado = usuario?.trainer_status === 'aprovado'
 
   useEffect(() => {
     if (!aprovado) return // pendente ou recusado: a API não lista alunos
@@ -28,7 +28,7 @@ export function AlunosPage() {
     return (
       <div className="card vazio-card">
         <p>
-          {usuario?.situacao_personal === 'recusado'
+          {usuario?.trainer_status === 'recusado'
             ? 'Seu cadastro como personal não foi aprovado.'
             : 'Seu cadastro como personal está em análise. Depois de aprovado, seu código de convite aparece na tela Conta e seus alunos aparecem aqui.'}
         </p>
@@ -43,7 +43,7 @@ export function AlunosPage() {
     return (
       <div className="card vazio-card">
         <p>Nenhum aluno ainda. Passe seu código de convite:</p>
-        <p className="codigo-convite">{usuario?.codigo_convite}</p>
+        <p className="codigo-convite">{usuario?.invite_code}</p>
         <p className="contexto">O aluno digita o código na tela Conta dele.</p>
       </div>
     )
@@ -56,12 +56,12 @@ export function AlunosPage() {
         {alunos.map((a) => (
           <li key={a.id}>
             <Link className="abrir" to={`/alunos/${a.id}`}>
-              <strong>{a.nome}</strong>
+              <strong>{a.name}</strong>
               <span>
-                {a.plano_ativo ? a.plano_ativo.titulo : 'sem plano em uso'}
+                {a.active_plan ? a.active_plan.title : 'sem plano em uso'}
                 {' · '}
-                {a.ultimo_treino ? `último treino ${dataCurta(a.ultimo_treino)}` : 'ainda não treinou'}
-                {a.treinos_7_dias > 0 && ` · ${a.treinos_7_dias} na semana`}
+                {a.last_workout_date ? `último treino ${dataCurta(a.last_workout_date)}` : 'ainda não treinou'}
+                {a.workouts_last_7_days > 0 && ` · ${a.workouts_last_7_days} na semana`}
               </span>
             </Link>
           </li>

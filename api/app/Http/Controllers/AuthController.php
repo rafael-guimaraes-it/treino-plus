@@ -28,7 +28,7 @@ class AuthController extends Controller
             'email' => 'required|string|email|max:120|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
             // Quem se cadastra como personal fica PENDENTE até alguém aprovar.
-            'papel' => 'sometimes|in:aluno,personal',
+            'role' => 'sometimes|in:aluno,personal',
         ], [
             // Mensagens em português: estas aparecem direto na tela de cadastro.
             'name.required' => 'Informe seu nome.',
@@ -40,7 +40,7 @@ class AuthController extends Controller
             'password.confirmed' => 'As senhas não conferem.',
         ]);
 
-        $personal = ($data['papel'] ?? User::ALUNO) === User::PERSONAL;
+        $personal = ($data['role'] ?? User::ALUNO) === User::PERSONAL;
 
         $user = User::create([
             'name' => $data['name'],
@@ -103,15 +103,15 @@ class AuthController extends Controller
 
         return [
             'id' => $user->id,
-            'nome' => $user->name,
+            'name' => $user->name,
             'email' => $user->email,
-            'papel' => $user->role,
+            'role' => $user->role,
             // Personal: situação do cadastro e o código que ele passa aos alunos (só se aprovado).
-            'situacao_personal' => $user->isPersonal() ? $user->personal_status : null,
-            'codigo_convite' => $user->isApprovedPersonal() ? $user->invite_code : null,
+            'trainer_status' => $user->isPersonal() ? $user->personal_status : null,
+            'invite_code' => $user->isApprovedPersonal() ? $user->invite_code : null,
             // Aluno: quem é o personal dele.
-            'personal' => $user->personal
-                ? ['id' => $user->personal->id, 'nome' => $user->personal->name]
+            'trainer' => $user->personal
+                ? ['id' => $user->personal->id, 'name' => $user->personal->name]
                 : null,
         ];
     }

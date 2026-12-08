@@ -14,7 +14,7 @@ export function DiaTreino({ dia, ehHoje = false, iniciando = false, onTreinar }:
     <div className={ehHoje ? 'card dia hoje' : 'card dia'}>
       <div className="dia-topo">
         <span className="dia-semana">
-          {nomeDoDia(dia.dia_semana)}
+          {nomeDoDia(dia.weekday)}
           {ehHoje && <span className="badge-hoje">Hoje</span>}
         </span>
         {onTreinar && (
@@ -24,8 +24,8 @@ export function DiaTreino({ dia, ehHoje = false, iniciando = false, onTreinar }:
         )}
       </div>
 
-      <h3>{dia.nome}</h3>
-      <span className="foco">{dia.foco}</span>
+      <h3>{dia.name}</h3>
+      <span className="foco">{dia.focus}</span>
 
       <table>
         <thead>
@@ -37,12 +37,12 @@ export function DiaTreino({ dia, ehHoje = false, iniciando = false, onTreinar }:
           </tr>
         </thead>
         <tbody>
-          {dia.exercicios.map((ex, j) => (
+          {dia.exercises.map((ex, j) => (
             <tr key={ex.id ?? j}>
-              <td>{ex.nome}</td>
-              <td>{ex.series}</td>
-              <td>{ex.repeticoes}</td>
-              <td>{ex.descanso}</td>
+              <td>{ex.name}</td>
+              <td>{ex.sets}</td>
+              <td>{ex.reps}</td>
+              <td>{ex.rest}</td>
             </tr>
           ))}
         </tbody>

@@ -59,21 +59,21 @@ export function PlanoPage() {
   return (
     <section className="resultado">
       {/* O personal vendo o plano de um aluno */}
-      {!plano.e_meu && plano.dono && (
-        <Link className="voltar" to={`/alunos/${plano.dono.id}`}>← {plano.dono.nome}</Link>
+      {!plano.is_mine && plano.owner && (
+        <Link className="voltar" to={`/alunos/${plano.owner.id}`}>← {plano.owner.name}</Link>
       )}
-      <h2>{plano.titulo}</h2>
+      <h2>{plano.title}</h2>
       <Autoria plano={plano} />
-      <EditandoAgora pessoas={plano.editando_agora ?? []} />
+      <EditandoAgora pessoas={plano.editing_now ?? []} />
 
       <div className="acoes">
-        {plano.ativo ? (
+        {plano.is_active ? (
           <span className="salvo">
-            ✓ {plano.e_meu ? 'Plano em uso — aparece em "Hoje"' : `Plano em uso por ${plano.dono?.nome}`}
+            ✓ {plano.is_mine ? 'Plano em uso — aparece em "Hoje"' : `Plano em uso por ${plano.owner?.name}`}
           </span>
         ) : (
           <button type="button" onClick={usarEstePlano}>
-            {plano.e_meu ? 'Usar este plano' : `Definir como plano em uso de ${plano.dono?.nome}`}
+            {plano.is_mine ? 'Usar este plano' : `Definir como plano em uso de ${plano.owner?.name}`}
           </button>
         )}
         <Link className="botao-contorno" to={`/treinos/${plano.id}/editar`}>Editar plano</Link>
@@ -83,19 +83,19 @@ export function PlanoPage() {
       {erro && <div className="card erro">⚠️ {erro}</div>}
 
       <div className="dias">
-        {plano.dias.map((dia) => (
+        {plano.days.map((dia) => (
           <DiaTreino
             key={dia.id}
             dia={dia}
-            ehHoje={dia.dia_semana === diaDaSemanaHoje()}
+            ehHoje={dia.weekday === diaDaSemanaHoje()}
             iniciando={iniciandoDia === dia.id}
             // Só o dono treina: o personal monta e edita, mas não registra treino pelo aluno.
-            onTreinar={plano.e_meu ? () => iniciar(dia.id!) : undefined}
+            onTreinar={plano.is_mine ? () => iniciar(dia.id!) : undefined}
           />
         ))}
       </div>
 
-      {plano.e_meu && (
+      {plano.is_mine && (
         <div className="acoes rodape">
           <button type="button" className="perigo" onClick={excluir}>Excluir treino</button>
         </div>

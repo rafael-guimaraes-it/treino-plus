@@ -19,7 +19,7 @@ export function HojePage() {
       .then((planos) => {
         if (!ativo) return
         setTemPlanos(planos.length > 0)
-        setPlano(planos.find((p) => p.ativo) ?? null)
+        setPlano(planos.find((p) => p.is_active) ?? null)
       })
       .catch((err) => ativo && setErro(err.message))
       .finally(() => ativo && setCarregando(false))
@@ -51,23 +51,23 @@ export function HojePage() {
   }
 
   const hoje = diaDaSemanaHoje()
-  const diaDeHoje = plano.dias.find((d) => d.dia_semana === hoje)
+  const diaDeHoje = plano.days.find((d) => d.weekday === hoje)
   // Próximo dia de treino: menor distância "pra frente" na semana (dá a volta no domingo).
-  const proximo = [...plano.dias].sort(
-    (a, b) => ((a.dia_semana - hoje + 7) % 7) - ((b.dia_semana - hoje + 7) % 7),
-  ).find((d) => d.dia_semana !== hoje)
+  const proximo = [...plano.days].sort(
+    (a, b) => ((a.weekday - hoje + 7) % 7) - ((b.weekday - hoje + 7) % 7),
+  ).find((d) => d.weekday !== hoje)
 
   return (
     <section>
       <p className="contexto">
-        Plano: <Link to={`/treinos/${plano.id}`}>{plano.titulo}</Link>
+        Plano: <Link to={`/treinos/${plano.id}`}>{plano.title}</Link>
       </p>
 
       {diaDeHoje?.id ? (
         <div className="card hoje-card">
           <span className="dia-semana">Hoje · {nomeDoDia(hoje)}</span>
-          <h2>{diaDeHoje.nome}</h2>
-          <span className="foco">{diaDeHoje.foco}</span>
+          <h2>{diaDeHoje.name}</h2>
+          <span className="foco">{diaDeHoje.focus}</span>
           <button
             type="button"
             className="botao grande"
@@ -83,7 +83,7 @@ export function HojePage() {
           <h2>Dia de descanso 😴</h2>
           {proximo && (
             <p className="foco">
-              Próximo treino: <strong>{nomeDoDia(proximo.dia_semana)}</strong> — {proximo.nome}
+              Próximo treino: <strong>{nomeDoDia(proximo.weekday)}</strong> — {proximo.name}
             </p>
           )}
         </div>

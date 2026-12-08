@@ -39,18 +39,18 @@ class Achievements
             ->where('ws.date', '<', $session->date)
             ->groupBy('se.plan_exercise_id')
             ->select('se.plan_exercise_id')
-            ->selectRaw('MAX(session_sets.load_kg) as carga')
+            ->selectRaw('MAX(session_sets.load_kg) as max_load')
             // 1RM estimado (Epley) só com 1 a 12 reps, como na tela de progresso
             ->selectRaw('MAX(CASE WHEN session_sets.reps BETWEEN 1 AND 12 THEN session_sets.load_kg * (1 + session_sets.reps / 30.0) END) as e1rm')
-            ->selectRaw('MAX(CASE WHEN session_sets.load_kg IS NULL THEN session_sets.reps END) as reps_sem_carga')
+            ->selectRaw('MAX(CASE WHEN session_sets.load_kg IS NULL THEN session_sets.reps END) as bodyweight_reps')
             ->get();
 
         $resultado = [];
         foreach ($linhas as $l) {
             $resultado[$porExercicioDoPlano[$l->plan_exercise_id]->id] = [
-                'carga' => $l->carga === null ? null : (float) $l->carga,
+                'load' => $l->max_load === null ? null : (float) $l->max_load,
                 'e1rm' => $l->e1rm === null ? null : (float) $l->e1rm,
-                'reps_sem_carga' => $l->reps_sem_carga === null ? null : (int) $l->reps_sem_carga,
+                'bodyweight_reps' => $l->bodyweight_reps === null ? null : (int) $l->bodyweight_reps,
             ];
         }
 
@@ -65,39 +65,39 @@ class Achievements
     public function forExercise(SessionExercise $ex, ?array $antes): array
     {
         $series = $ex->performedSets->map(fn ($s) => [
-            'serie' => $s->set_number, 'carga_kg' => $s->load_kg, 'reps' => $s->reps,
+            'set_number' => $s->set_number, 'load_kg' => $s->load_kg, 'reps' => $s->reps,
         ])->all();
 
         return [
-            'recorde' => $antes ? $this->record($series, $antes) : null,
-            'pronto_pra_subir' => $this->readyToProgress($ex, $series),
+            'record' => $antes ? $this->record($series, $antes) : null,
+            'ready_to_progress' => $this->readyToProgress($ex, $series),
         ];
     }
 
     /** Recorde: maior carga; senão, maior 1RM estimado (mais reps com a mesma carga); sem carga, mais reps numa série. */
     private function record(array $series, array $antes): ?array
     {
-        $comCarga = array_filter($series, fn ($s) => $s['carga_kg'] !== null);
-        $semCarga = array_filter($series, fn ($s) => $s['carga_kg'] === null);
+        $comCarga = array_filter($series, fn ($s) => $s['load_kg'] !== null);
+        $semCarga = array_filter($series, fn ($s) => $s['load_kg'] === null);
 
-        if ($comCarga && $antes['carga'] !== null) {
-            $carga = max(array_column($comCarga, 'carga_kg'));
-            if ($carga > $antes['carga']) {
-                return ['tipo' => 'carga', 'valor' => $carga, 'anterior' => $antes['carga']];
+        if ($comCarga && $antes['load'] !== null) {
+            $carga = max(array_column($comCarga, 'load_kg'));
+            if ($carga > $antes['load']) {
+                return ['type' => 'carga', 'value' => $carga, 'previous' => $antes['load']];
             }
 
-            $e1rms = array_map(fn ($s) => $s['carga_kg'] * (1 + $s['reps'] / 30),
+            $e1rms = array_map(fn ($s) => $s['load_kg'] * (1 + $s['reps'] / 30),
                 array_filter($comCarga, fn ($s) => $s['reps'] >= 1 && $s['reps'] <= 12));
             // margem de 0,05 kg: arredondamento não vira "recorde"
             if ($e1rms && $antes['e1rm'] !== null && max($e1rms) > $antes['e1rm'] + 0.05) {
-                return ['tipo' => '1rm', 'valor' => round(max($e1rms), 1), 'anterior' => round($antes['e1rm'], 1)];
+                return ['type' => '1rm', 'value' => round(max($e1rms), 1), 'previous' => round($antes['e1rm'], 1)];
             }
         }
 
-        if ($semCarga && $antes['reps_sem_carga'] !== null) {
+        if ($semCarga && $antes['bodyweight_reps'] !== null) {
             $reps = max(array_column($semCarga, 'reps'));
-            if ($reps > $antes['reps_sem_carga']) {
-                return ['tipo' => 'reps', 'valor' => $reps, 'anterior' => $antes['reps_sem_carga']];
+            if ($reps > $antes['bodyweight_reps']) {
+                return ['type' => 'reps', 'value' => $reps, 'previous' => $antes['bodyweight_reps']];
             }
         }
 
@@ -111,11 +111,11 @@ class Achievements
             return null;
         }
 
-        $sugestao = $this->rule->suggest([['data' => '', 'series' => $series]], $ex->reps, $ex->sets);
+        $sugestao = $this->rule->suggest([['date' => '', 'sets' => $series]], $ex->reps, $ex->sets);
         $cargaHoje = ProgressionRule::cargaDeTrabalho($series);
 
-        return $sugestao && $cargaHoje !== null && $sugestao['carga_kg'] > $cargaHoje
-            ? ['carga_kg' => $sugestao['carga_kg']]
+        return $sugestao && $cargaHoje !== null && $sugestao['load_kg'] > $cargaHoje
+            ? ['load_kg' => $sugestao['load_kg']]
             : null;
     }
 
@@ -132,18 +132,18 @@ class Achievements
         $volume = $todas->filter(fn ($s) => $s->load_kg !== null)->sum(fn ($s) => $s->load_kg * $s->reps);
 
         $recordes = $session->exercises
-            ->filter(fn ($ex) => $conquistas[$ex->id]['recorde'] ?? null)
-            ->map(fn ($ex) => ['exercicio' => $ex->name, ...$conquistas[$ex->id]['recorde']])
+            ->filter(fn ($ex) => $conquistas[$ex->id]['record'] ?? null)
+            ->map(fn ($ex) => ['exercise' => $ex->name, ...$conquistas[$ex->id]['record']])
             ->values()
             ->all();
 
         return [
             'volume_kg' => round($volume, 1),
-            'series' => $todas->count(),
+            'sets' => $todas->count(),
             'reps' => (int) $todas->sum('reps'),
-            'recordes' => $recordes,
-            'volume_vs_anterior_pct' => $this->volumeChange($session, $volume),
-            'semanas_seguidas' => $this->weekStreak($session),
+            'records' => $recordes,
+            'volume_vs_previous_pct' => $this->volumeChange($session, $volume),
+            'week_streak' => $this->weekStreak($session),
         ];
     }
 

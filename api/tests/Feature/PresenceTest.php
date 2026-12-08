@@ -25,9 +25,9 @@ class PresenceTest extends TestCase
 
         $this->actingAs($this->aluno);
         $this->plano = $this->postJson('/api/plans', [
-            'goal' => 'forca', 'level' => 'iniciante', 'equipment' => 'halteres', 'titulo' => 'P',
-            'dias' => [['dia_semana' => 1, 'nome' => 'A', 'foco' => 'x', 'exercicios' => [
-                ['nome' => 'Rosca', 'series' => 3, 'repeticoes' => '10', 'descanso' => '45s'],
+            'goal' => 'forca', 'level' => 'iniciante', 'equipment' => 'halteres', 'title' => 'P',
+            'days' => [['weekday' => 1, 'name' => 'A', 'focus' => 'x', 'exercises' => [
+                ['name' => 'Rosca', 'sets' => 3, 'reps' => '10', 'rest' => '45s'],
             ]]],
         ])->json('data.id');
     }
@@ -35,16 +35,16 @@ class PresenceTest extends TestCase
     public function test_quem_esta_editando_aparece_para_os_outros_mas_nao_para_si(): void
     {
         $this->actingAs($this->personal);
-        $this->postJson("/api/plans/{$this->plano}/editing")->assertOk()->assertJsonCount(0, 'editando_agora');
-        $this->getJson("/api/plans/{$this->plano}")->assertJsonCount(0, 'data.editando_agora'); // não mostra a si mesmo
+        $this->postJson("/api/plans/{$this->plano}/editing")->assertOk()->assertJsonCount(0, 'editing_now');
+        $this->getJson("/api/plans/{$this->plano}")->assertJsonCount(0, 'data.editing_now'); // não mostra a si mesmo
 
         $this->actingAs($this->aluno);
         $this->getJson("/api/plans/{$this->plano}")
-            ->assertJsonPath('data.editando_agora.0.nome', 'Carlos')
-            ->assertJsonPath('data.editando_agora.0.papel', 'personal');
+            ->assertJsonPath('data.editing_now.0.name', 'Carlos')
+            ->assertJsonPath('data.editing_now.0.role', 'personal');
 
         // A Ana abre o editor também: o heartbeat dela já mostra o Carlos.
-        $this->postJson("/api/plans/{$this->plano}/editing")->assertJsonPath('editando_agora.0.nome', 'Carlos');
+        $this->postJson("/api/plans/{$this->plano}/editing")->assertJsonPath('editing_now.0.name', 'Carlos');
     }
 
     public function test_aviso_expira_sozinho_se_o_editor_para_de_avisar(): void
@@ -55,7 +55,7 @@ class PresenceTest extends TestCase
         $this->travel(61)->seconds(); // fechou a aba sem avisar
 
         $this->actingAs($this->aluno);
-        $this->getJson("/api/plans/{$this->plano}")->assertJsonCount(0, 'data.editando_agora');
+        $this->getJson("/api/plans/{$this->plano}")->assertJsonCount(0, 'data.editing_now');
     }
 
     public function test_sair_do_editor_tira_o_aviso_na_hora(): void
@@ -65,12 +65,12 @@ class PresenceTest extends TestCase
         $this->deleteJson("/api/plans/{$this->plano}/editing")->assertNoContent();
 
         $this->actingAs($this->aluno);
-        $this->getJson("/api/plans/{$this->plano}")->assertJsonCount(0, 'data.editando_agora');
+        $this->getJson("/api/plans/{$this->plano}")->assertJsonCount(0, 'data.editing_now');
     }
 
     public function test_heartbeat_informa_a_versao_atual(): void
     {
-        $this->postJson("/api/plans/{$this->plano}/editing")->assertJsonPath('versao', 1);
+        $this->postJson("/api/plans/{$this->plano}/editing")->assertJsonPath('version', 1);
     }
 
     public function test_quem_nao_pode_editar_nao_aparece_como_editando(): void

@@ -124,9 +124,9 @@ class DemoSeeder extends Seeder
                         $this->gravar($ex, $series);
 
                         // Próximo treino: a carga que a regra do app sugeriria.
-                        array_unshift($estado[$i]['historico'], ['data' => $data->toDateString(), 'series' => $series]);
+                        array_unshift($estado[$i]['historico'], ['date' => $data->toDateString(), 'sets' => $series]);
                         if ($estado[$i]['carga'] !== null) {
-                            $estado[$i]['carga'] = $regra->suggest($estado[$i]['historico'], $exPlano->reps, $exPlano->sets)['carga_kg'];
+                            $estado[$i]['carga'] = $regra->suggest($estado[$i]['historico'], $exPlano->reps, $exPlano->sets)['load_kg'];
                             $estado[$i]['capacidade'] *= 1 + mt_rand(15, 35) / 1000; // força cresce 1,5–3,5% por treino (iniciante-intermediário)
                         } else {
                             $estado[$i]['capacidade'] += mt_rand(2, 6) / 10;          // +0,2–0,6 rep por treino
@@ -152,7 +152,7 @@ class DemoSeeder extends Seeder
             }
             // Ninguém passa do topo da faixa de propósito; e quase ninguém despenca muito abaixo.
             $reps = max($min - 2, min($max, $possiveis));
-            $resultado[] = ['serie' => $s, 'carga_kg' => $estado['carga'], 'reps' => $reps];
+            $resultado[] = ['set_number' => $s, 'load_kg' => $estado['carga'], 'reps' => $reps];
         }
 
         return $resultado;
@@ -162,7 +162,7 @@ class DemoSeeder extends Seeder
     {
         foreach ($series as $s) {
             $ex->performedSets()->create([
-                'set_number' => $s['serie'], 'load_kg' => $s['carga_kg'], 'reps' => $s['reps'],
+                'set_number' => $s['set_number'], 'load_kg' => $s['load_kg'], 'reps' => $s['reps'],
             ]);
         }
         $ex->update(['done' => true, 'done_at' => now()]);

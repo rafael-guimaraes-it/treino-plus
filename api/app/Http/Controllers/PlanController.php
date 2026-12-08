@@ -53,10 +53,10 @@ class PlanController extends Controller
         $plan = $this->normalize($plan);
         $validator = Validator::make($plan, StorePlanRequest::planStructureRules());
 
-        if ($validator->fails() || count($plan['dias']) !== count($weekdays)) {
+        if ($validator->fails() || count($plan['days']) !== count($weekdays)) {
             Log::warning('Gemini devolveu plano fora do formato', [
                 'erros' => $validator->errors()->all(),
-                'plano' => $plan,
+                'plan' => $plan,
             ]);
 
             return response()->json(['error' => 'A IA devolveu um treino em formato inesperado. Tente gerar de novo.'], 502);
@@ -64,8 +64,8 @@ class PlanController extends Controller
 
         // 4) Associa cada dia de treino a um dia da semana, em ordem (Dia A → 1º dia escolhido).
         //    Isso é feito no código, não pela IA: é regra determinística, não precisa de "criatividade".
-        foreach ($plan['dias'] as $i => &$dia) {
-            $dia['dia_semana'] = $weekdays[$i];
+        foreach ($plan['days'] as $i => &$dia) {
+            $dia['weekday'] = $weekdays[$i];
         }
         unset($dia);
 
@@ -109,7 +109,7 @@ class PlanController extends Controller
         } catch (PlanVersionConflict) {
             return response()->json([
                 'message' => 'Este plano foi alterado em outro lugar enquanto você editava.',
-                'plano_atual' => new WorkoutPlanResource($plan->refresh()->load(WorkoutPlanResource::RELACOES)),
+                'current_plan' => new WorkoutPlanResource($plan->refresh()->load(WorkoutPlanResource::RELACOES)),
             ], 409);
         }
 
@@ -154,11 +154,11 @@ class PlanController extends Controller
      */
     private function normalize(array $plan): array
     {
-        foreach ($plan['dias'] ?? [] as $i => $dia) {
-            foreach ($dia['exercicios'] ?? [] as $j => $ex) {
-                foreach (['repeticoes', 'descanso'] as $campo) {
+        foreach ($plan['days'] ?? [] as $i => $dia) {
+            foreach ($dia['exercises'] ?? [] as $j => $ex) {
+                foreach (['reps', 'rest'] as $campo) {
                     if (isset($ex[$campo]) && is_numeric($ex[$campo])) {
-                        $plan['dias'][$i]['exercicios'][$j][$campo] = (string) $ex[$campo];
+                        $plan['days'][$i]['exercises'][$j][$campo] = (string) $ex[$campo];
                     }
                 }
             }
@@ -183,13 +183,13 @@ class PlanController extends Controller
 
         Responda SOMENTE com um JSON válido, exatamente neste formato:
         {
-          "titulo": "título curto do plano",
-          "dias": [
+          "title": "título curto do plano",
+          "days": [
             {
-              "nome": "ex: Dia A - Peito e Tríceps",
-              "foco": "grupo(s) muscular(es) do dia",
-              "exercicios": [
-                { "nome": "nome do exercício", "series": 4, "repeticoes": "8-12", "descanso": "60s" }
+              "name": "ex: Dia A - Peito e Tríceps",
+              "focus": "grupo(s) muscular(es) do dia",
+              "exercises": [
+                { "name": "nome do exercício", "sets": 4, "reps": "8-12", "rest": "60s" }
               ]
             }
           ]
@@ -200,7 +200,7 @@ class PlanController extends Controller
         - Considere a recuperação muscular: em dias da semana consecutivos, evite treinar
           o mesmo grupo muscular principal.
         - Use apenas exercícios compatíveis com o equipamento informado.
-        - "series" deve ser um número; "repeticoes" e "descanso" são textos.
+        - "sets" deve ser um número; "reps" e "rest" são textos.
         PROMPT;
     }
 }

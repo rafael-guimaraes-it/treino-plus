@@ -61,9 +61,9 @@ class LoadSuggester
                 }
                 $final = $daIa[$ex->id] ?? $base[$ex->id];
                 $ex->update([
-                    'suggested_load_kg' => $final['carga_kg'],
+                    'suggested_load_kg' => $final['load_kg'],
                     'suggested_reps' => $final['reps'],
-                    'suggestion_reason' => mb_substr($final['motivo'], 0, 255),
+                    'suggestion_reason' => mb_substr($final['reason'], 0, 255),
                     'suggestion_source' => isset($daIa[$ex->id]) ? 'ia' : 'regra',
                 ]);
             }
@@ -79,12 +79,12 @@ class LoadSuggester
 
         $dados = $exercicios->map(fn (SessionExercise $ex) => [
             'id' => $ex->id,
-            'exercicio' => $ex->name,
-            'series_planejadas' => $ex->sets,
-            'reps_planejadas' => $ex->reps,
-            'historico_mais_recente_primeiro' => $historico[$ex->id],
-            'sugestao_da_regra' => $base[$ex->id],
-            'limites_de_carga_kg' => ProgressionRule::limites(ProgressionRule::cargaDeTrabalho($historico[$ex->id][0]['series'])),
+            'exercise' => $ex->name,
+            'planned_sets' => $ex->sets,
+            'planned_reps' => $ex->reps,
+            'history_most_recent_first' => $historico[$ex->id],
+            'rule_suggestion' => $base[$ex->id],
+            'load_limits_kg' => ProgressionRule::limites(ProgressionRule::cargaDeTrabalho($historico[$ex->id][0]['sets'])),
         ])->values()->all();
 
         $json = json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
@@ -93,7 +93,7 @@ class LoadSuggester
         Você é um treinador de musculação. Para cada exercício abaixo, sugira a carga e as reps
         do próximo treino, com base no histórico (até {$this->treinos()} treinos, o mais recente primeiro).
 
-        Cada exercício já tem uma "sugestao_da_regra" (dupla progressão). Use-a como ponto de partida:
+        Cada exercício já tem uma "rule_suggestion" (dupla progressão). Use-a como ponto de partida:
         mantenha se fizer sentido, ou ajuste se o histórico mostrar algo que a regra não vê
         (ex.: reps caindo muito entre as séries, estagnação de vários treinos, grande melhora).
 
@@ -101,12 +101,12 @@ class LoadSuggester
         {$json}
 
         Responda SOMENTE com JSON neste formato:
-        {"sugestoes": [{"id": 1, "carga_kg": 32.5, "reps": "8-12", "motivo": "frase curta"}]}
+        {"suggestions": [{"id": 1, "load_kg": 32.5, "reps": "8-12", "reason": "frase curta"}]}
 
         Regras obrigatórias:
-        - "carga_kg" dentro de "limites_de_carga_kg" (min e max) e múltiplo de 0.5.
+        - "load_kg" dentro de "load_limits_kg" (min e max) e múltiplo de 0.5.
         - "reps": um número ("10") ou uma faixa ("8-12").
-        - "motivo": uma frase em português, no máximo 140 caracteres, falando direto com o aluno.
+        - "reason": uma frase em português, no máximo 140 caracteres, falando direto com o aluno.
         - Um item para cada id recebido, e nenhum id a mais.
         PROMPT;
 
@@ -120,30 +120,30 @@ class LoadSuggester
     {
         $validas = [];
 
-        foreach ($resposta['sugestoes'] ?? [] as $s) {
+        foreach ($resposta['suggestions'] ?? [] as $s) {
             $id = $s['id'] ?? null;
-            $carga = $s['carga_kg'] ?? null;
+            $carga = $s['load_kg'] ?? null;
             $reps = (string) ($s['reps'] ?? '');
-            $motivo = trim((string) ($s['motivo'] ?? ''));
+            $motivo = trim((string) ($s['reason'] ?? ''));
 
             if (! is_int($id) || ! isset($base[$id]) || ! is_numeric($carga) || $motivo === '') {
                 continue;
             }
 
             $carga = (float) $carga;
-            $limites = ProgressionRule::limites(ProgressionRule::cargaDeTrabalho($historico[$id][0]['series']));
+            $limites = ProgressionRule::limites(ProgressionRule::cargaDeTrabalho($historico[$id][0]['sets']));
 
             $dentroDosLimites = $carga >= $limites['min'] && $carga <= $limites['max'];
             $multiploDeMeio = fmod($carga * 2, 1.0) === 0.0;
             $repsValidas = (bool) preg_match('/^\d{1,2}(-\d{1,2})?$/', $reps);
 
             if (! $dentroDosLimites || ! $multiploDeMeio || ! $repsValidas) {
-                Log::info('Sugestão da IA descartada (fora dos limites)', ['id' => $id, 'sugestao' => $s, 'limites' => $limites]);
+                Log::info('Sugestão da IA descartada (fora dos limites)', ['id' => $id, 'suggestion' => $s, 'limites' => $limites]);
 
                 continue;
             }
 
-            $validas[$id] = ['carga_kg' => $carga, 'reps' => $reps, 'motivo' => mb_substr($motivo, 0, 160)];
+            $validas[$id] = ['load_kg' => $carga, 'reps' => $reps, 'reason' => mb_substr($motivo, 0, 160)];
         }
 
         return $validas;

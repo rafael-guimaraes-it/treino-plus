@@ -2,188 +2,188 @@ export type Papel = 'aluno' | 'personal'
 
 export type Usuario = {
   id: number
-  nome: string
+  name: string
   email: string
-  papel: Papel
+  role: Papel
   // Personal nasce "pendente": só depois de aprovado ganha código e acesso a alunos.
-  situacao_personal: 'pendente' | 'aprovado' | 'recusado' | null
-  codigo_convite: string | null // só o personal aprovado tem
-  personal: { id: number; nome: string } | null // o personal do aluno
+  trainer_status: 'pendente' | 'aprovado' | 'recusado' | null
+  invite_code: string | null // só o personal aprovado tem
+  trainer: { id: number; name: string } | null // o personal do aluno
 }
 
 // Alguém que aparece num plano (dono, quem montou, quem editou, quem está editando).
 export type Pessoa = {
   id: number
-  nome: string
-  papel: Papel
-  sou_eu: boolean
+  name: string
+  role: Papel
+  is_me: boolean
 }
 
 export type AlunoResumo = {
   id: number
-  nome: string
+  name: string
   email: string
-  plano_ativo: { id: number; titulo: string } | null
-  ultimo_treino: string | null
-  treinos_7_dias: number
+  active_plan: { id: number; title: string } | null
+  last_workout_date: string | null
+  workouts_last_7_days: number
 }
 
 // Tipos compartilhados — espelham o contrato JSON da API (WorkoutPlanResource no Laravel).
 
 export type Exercicio = {
   id?: number // só existe depois de salvo
-  nome: string
-  series: number
-  repeticoes: string
-  descanso: string
+  name: string
+  sets: number
+  reps: string
+  rest: string
 }
 
 export type Dia = {
   id?: number // só existe depois de salvo
-  dia_semana: number // ISO: 1 = segunda ... 7 = domingo
-  nome: string
-  foco: string
-  exercicios: Exercicio[]
+  weekday: number // ISO: 1 = segunda ... 7 = domingo
+  name: string
+  focus: string
+  exercises: Exercicio[]
 }
 
 export type Plano = {
-  titulo: string
-  dias: Dia[]
+  title: string
+  days: Dia[]
 }
 
 // Plano que já está no banco: ganha id e data.
 export type PlanoSalvo = Plano & {
   id: number
-  ativo: boolean // o plano que a tela "Hoje" usa (só um por vez)
-  versao: number // sobe a cada edição salva (controle de concorrência otimista)
-  e_meu: boolean // false quando é o personal vendo o plano de um aluno
-  dono?: Pessoa
-  montado_por?: Pessoa | null
-  editado_por?: Pessoa | null
-  editado_em?: string
-  editando_agora?: Pessoa[]
+  is_active: boolean // o plano que a tela "Hoje" usa (só um por vez)
+  version: number // sobe a cada edição salva (controle de concorrência otimista)
+  is_mine: boolean // false quando é o personal vendo o plano de um aluno
+  owner?: Pessoa
+  created_by?: Pessoa | null
+  updated_by?: Pessoa | null
+  updated_at?: string
+  editing_now?: Pessoa[]
   goal: string
   level: string
   equipment: string
-  criado_em: string
+  created_at: string
 }
 
 // Uma sessão = o treino de um dia do plano numa data.
 export type SerieFeita = {
-  serie: number // 1, 2, 3...
-  carga_kg: number | null // null = peso do corpo
+  set_number: number // 1, 2, 3...
+  load_kg: number | null // null = peso do corpo
   reps: number
 }
 
 export type ExercicioSessao = {
   id: number
-  nome: string
-  series: number // séries planejadas
-  repeticoes: string // planejadas: "8-12"
-  descanso: string | null // vem do plano; null se o plano foi excluído
-  feito: boolean
-  series_feitas: SerieFeita[]
+  name: string
+  sets: number // séries planejadas
+  reps: string // planejadas: "8-12"
+  rest: string | null // vem do plano; null se o plano foi excluído
+  done: boolean
+  performed_sets: SerieFeita[]
   // Conquistas, calculadas no back a partir do histórico (null = nada a comemorar)
-  recorde: Recorde | null
-  pronto_pra_subir: { carga_kg: number } | null
+  record: Recorde | null
+  ready_to_progress: { load_kg: number } | null
   // Sugestão de carga para hoje. fonte 'regra' = a IA estava indisponível ou saiu dos limites.
-  sugestao: { carga_kg: number; reps: string; motivo: string; fonte: 'ia' | 'regra' } | null
+  suggestion: { load_kg: number; reps: string; reason: string; source: 'ia' | 'regra' } | null
   // Só vem ao abrir a sessão (não ao salvar uma série): o front mantém o que já tinha.
-  ultimo_treino?: { data: string; series: SerieFeita[] } | null
+  last_session?: { date: string; sets: SerieFeita[] } | null
 }
 
 export type Recorde = {
-  tipo: 'carga' | '1rm' | 'reps' // maior carga · mais força estimada · mais reps sem carga
-  valor: number
-  anterior: number
+  type: 'carga' | '1rm' | 'reps' // maior carga · mais força estimada · mais reps sem carga
+  value: number
+  previous: number
 }
 
 // Só vem com o treino concluído.
 export type ResumoTreino = {
   volume_kg: number
-  series: number
+  sets: number
   reps: number
-  recordes: (Recorde & { exercicio: string })[]
-  volume_vs_anterior_pct: number | null // vs o mesmo dia do plano no treino anterior
-  semanas_seguidas: number
+  records: (Recorde & { exercise: string })[]
+  volume_vs_previous_pct: number | null // vs o mesmo dia do plano no treino anterior
+  week_streak: number
 }
 
 export type Sessao = {
   id: number
   plan_day_id: number | null
-  plano_id: number | null
-  dia_nome: string
-  data_sessao: string // YYYY-MM-DD
-  exercicios: ExercicioSessao[]
-  resumo: ResumoTreino | null
+  plan_id: number | null
+  day_name: string
+  date: string // YYYY-MM-DD
+  exercises: ExercicioSessao[]
+  summary: ResumoTreino | null
 }
 
 // Evolução de um exercício: um ponto por treino realizado.
 export type PontoProgresso = {
-  data: string // YYYY-MM-DD
-  series: number
-  carga_max: number | null
-  reps_na_carga_max: number | null
+  date: string // YYYY-MM-DD
+  sets: number
+  max_load_kg: number | null
+  reps_at_max_load: number | null
   e1rm: number | null // 1RM estimado (Epley), só séries de 1 a 12 reps
   volume_kg: number | null // soma de carga × reps
-  reps_total: number
+  total_reps: number
 }
 
 export type ProgressoExercicio = {
   id: number
-  nome: string
-  dia_nome: string
-  dia_semana: number
-  pontos: PontoProgresso[]
+  name: string
+  day_name: string
+  weekday: number
+  points: PontoProgresso[]
 }
 
 export type Progresso = {
-  plano: { id: number; titulo: string } | null
-  exercicios: ProgressoExercicio[]
+  plan: { id: number; title: string } | null
+  exercises: ProgressoExercicio[]
 }
 
 // Plano em edição. "chave" identifica cada item na tela (os novos ainda não têm id).
 export type ExercicioRascunho = {
   chave: string
   id?: number // sem id = exercício novo
-  nome: string
-  series: number
-  repeticoes: string
-  descanso: string
+  name: string
+  sets: number
+  reps: string
+  rest: string
 }
 
 export type DiaRascunho = {
   chave: string
   id?: number // sem id = dia novo
-  dia_semana: number
-  nome: string
-  foco: string
-  exercicios: ExercicioRascunho[]
+  weekday: number
+  name: string
+  focus: string
+  exercises: ExercicioRascunho[]
 }
 
 export type Rascunho = {
-  versao: number
-  titulo: string
-  dias: DiaRascunho[]
+  version: number
+  title: string
+  days: DiaRascunho[]
 }
 
 // O que vai para a API: o rascunho sem as chaves que só a tela usa.
 export type PlanoEditado = {
-  versao: number
-  titulo: string
-  dias: (Omit<DiaRascunho, 'chave' | 'exercicios'> & { exercicios: Omit<ExercicioRascunho, 'chave'>[] })[]
+  version: number
+  title: string
+  days: (Omit<DiaRascunho, 'chave' | 'exercises'> & { exercises: Omit<ExercicioRascunho, 'chave'>[] })[]
 }
 
 export type Observacao = {
-  tipo: 'sobrecarga' | 'redundancia' | 'equilibrio' | 'recuperacao' | 'volume' | 'outro'
-  nivel: 'atencao' | 'dica' | 'ok'
-  mensagem: string
-  dia: string | null
+  type: 'sobrecarga' | 'redundancia' | 'equilibrio' | 'recuperacao' | 'volume' | 'outro'
+  level: 'atencao' | 'dica' | 'ok'
+  message: string
+  day: string | null
 }
 
 export type Opiniao = {
-  resumo: string
-  observacoes: Observacao[]
+  summary: string
+  notes: Observacao[]
 }
 
 export type Params = {
@@ -246,7 +246,7 @@ export const mostrarCarga = (kg: number | null) =>
 
 // Autoria com a preposição certa: "por você", "pelo personal Carlos", "por Ana".
 export const porQuem = (p: Pessoa) =>
-  p.sou_eu ? 'por você' : p.papel === 'personal' ? `pelo personal ${p.nome}` : `por ${p.nome}`
+  p.is_me ? 'por você' : p.role === 'personal' ? `pelo personal ${p.name}` : `por ${p.name}`
 
 // "agora há pouco", "há 5 min", "há 3 h", "há 2 dias"
 export function haQuantoTempo(iso: string): string {

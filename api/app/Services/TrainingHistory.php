@@ -63,11 +63,11 @@ class TrainingHistory
                 ->groupBy('date') // mantém a ordem: mais recente primeiro
                 ->take($quantos)
                 ->map(fn ($series, $data) => [
-                    'data' => $data,
-                    'series' => $series->map(fn ($s) => [
-                        'serie' => (int) $s->set_number,
+                    'date' => $data,
+                    'sets' => $series->map(fn ($s) => [
+                        'set_number' => (int) $s->set_number,
                         // consulta com join não passa pelos casts do model: converte aqui
-                        'carga_kg' => $s->load_kg === null ? null : (float) $s->load_kg,
+                        'load_kg' => $s->load_kg === null ? null : (float) $s->load_kg,
                         'reps' => (int) $s->reps,
                     ])->values()->all(),
                 ])
@@ -89,9 +89,9 @@ class TrainingHistory
         $plan->loadMissing('days.exercises');
         $exercicios = $plan->days->flatMap(fn ($day) => $day->exercises->map(fn ($ex) => [
             'id' => $ex->id,
-            'nome' => $ex->name,
-            'dia_nome' => $day->name,
-            'dia_semana' => $day->weekday,
+            'name' => $ex->name,
+            'day_name' => $day->name,
+            'weekday' => $day->weekday,
         ]));
 
         $series = SessionSet::query()
@@ -104,7 +104,7 @@ class TrainingHistory
 
         return $exercicios->map(fn ($ex) => [
             ...$ex,
-            'pontos' => ($series[$ex['id']] ?? collect())
+            'points' => ($series[$ex['id']] ?? collect())
                 ->groupBy('date')
                 ->map(fn (Collection $doDia, string $data) => $this->resumoDoTreino($data, $doDia))
                 ->values()
@@ -129,13 +129,13 @@ class TrainingHistory
             ->max();
 
         return [
-            'data' => $data,
-            'series' => $series->count(),
-            'carga_max' => $melhor['kg'] ?? null,
-            'reps_na_carga_max' => $melhor['reps'] ?? null,
+            'date' => $data,
+            'sets' => $series->count(),
+            'max_load_kg' => $melhor['kg'] ?? null,
+            'reps_at_max_load' => $melhor['reps'] ?? null,
             'e1rm' => $e1rm === null ? null : round($e1rm, 1),
             'volume_kg' => $comCarga->isEmpty() ? null : round($comCarga->sum(fn ($s) => $s['kg'] * $s['reps']), 1),
-            'reps_total' => (int) $series->sum('reps'),
+            'total_reps' => (int) $series->sum('reps'),
         ];
     }
 }

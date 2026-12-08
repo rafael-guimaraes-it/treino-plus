@@ -20,7 +20,7 @@ class ContaController extends Controller
         $personal = $this->personalDoCodigo($request);
 
         // Só o nome: o código é público (o personal espalha), o e-mail dele não precisa ser.
-        return response()->json(['nome' => $personal->name]);
+        return response()->json(['name' => $personal->name]);
     }
 
     /** Passo 2: o aluno confirmou. O personal passa a ver e editar os planos dele. */
@@ -36,16 +36,16 @@ class ContaController extends Controller
     /** Valida o código e devolve o personal APROVADO dono dele. */
     private function personalDoCodigo(Request $request): User
     {
-        $data = $request->validate(['codigo' => 'required|string|max:12'], [
-            'codigo.required' => 'Digite o código do seu personal.',
+        $data = $request->validate(['code' => 'required|string|max:12'], [
+            'code.required' => 'Digite o código do seu personal.',
         ]);
 
         if ($request->user()->isPersonal()) {
-            throw ValidationException::withMessages(['codigo' => 'Contas de personal não se vinculam a outro personal.']);
+            throw ValidationException::withMessages(['code' => 'Contas de personal não se vinculam a outro personal.']);
         }
 
         // Aceita com espaço, hífen ou minúsculas: "k7pm-3q" = "K7PM3Q".
-        $codigo = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $data['codigo']));
+        $codigo = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $data['code']));
 
         $personal = User::where('role', User::PERSONAL)
             ->where('personal_status', User::APROVADO)
@@ -53,7 +53,7 @@ class ContaController extends Controller
             ->first();
 
         if (! $personal) {
-            throw ValidationException::withMessages(['codigo' => 'Código não encontrado. Confira com seu personal.']);
+            throw ValidationException::withMessages(['code' => 'Código não encontrado. Confira com seu personal.']);
         }
 
         return $personal;

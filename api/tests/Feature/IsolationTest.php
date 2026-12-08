@@ -30,16 +30,16 @@ class IsolationTest extends TestCase
 
         $plano = $this->postJson('/api/plans', [
             'goal' => 'hipertrofia', 'level' => 'iniciante', 'equipment' => 'academia_completa',
-            'titulo' => 'Plano da Ana',
-            'dias' => [['dia_semana' => 1, 'nome' => 'Dia A', 'foco' => 'Peito', 'exercicios' => [
-                ['nome' => 'Supino', 'series' => 3, 'repeticoes' => '8-12', 'descanso' => '60s'],
+            'title' => 'Plano da Ana',
+            'days' => [['weekday' => 1, 'name' => 'Dia A', 'focus' => 'Peito', 'exercises' => [
+                ['name' => 'Supino', 'sets' => 3, 'reps' => '8-12', 'rest' => '60s'],
             ]]],
         ])->json('data');
-        $sessao = $this->postJson("/api/plan-days/{$plano['dias'][0]['id']}/sessions", ['date' => '2026-12-07'])->json('data');
-        $exercicio = $sessao['exercicios'][0]['id'];
-        $this->putJson("/api/sessions/{$sessao['id']}/exercises/{$exercicio}/sets/1", ['carga_kg' => 30, 'reps' => 10]);
+        $sessao = $this->postJson("/api/plan-days/{$plano['days'][0]['id']}/sessions", ['date' => '2026-12-07'])->json('data');
+        $exercicio = $sessao['exercises'][0]['id'];
+        $this->putJson("/api/sessions/{$sessao['id']}/exercises/{$exercicio}/sets/1", ['load_kg' => 30, 'reps' => 10]);
 
-        $this->daAna = ['plano' => $plano['id'], 'dia' => $plano['dias'][0]['id'], 'sessao' => $sessao['id'], 'exercicio' => $exercicio];
+        $this->daAna = ['plano' => $plano['id'], 'dia' => $plano['days'][0]['id'], 'sessao' => $sessao['id'], 'exercise' => $exercicio];
 
         // Agora quem está logado é o Bruno.
         $this->actingAs(User::factory()->create());
@@ -48,12 +48,12 @@ class IsolationTest extends TestCase
     public function test_listagem_e_progresso_nao_mostram_dados_de_outro_usuario(): void
     {
         $this->getJson('/api/plans')->assertOk()->assertJsonCount(0, 'data');
-        $this->getJson('/api/progress')->assertOk()->assertJson(['plano' => null, 'exercicios' => []]);
+        $this->getJson('/api/progress')->assertOk()->assertJson(['plan' => null, 'exercises' => []]);
     }
 
     public function test_nenhuma_rota_acessa_dados_de_outro_usuario_pelo_id(): void
     {
-        ['plano' => $p, 'dia' => $d, 'sessao' => $s, 'exercicio' => $e] = $this->daAna;
+        ['plano' => $p, 'dia' => $d, 'sessao' => $s, 'exercise' => $e] = $this->daAna;
 
         foreach ([
             ['GET', "/api/plans/{$p}", []],
@@ -61,8 +61,8 @@ class IsolationTest extends TestCase
             ['POST', "/api/plans/{$p}/activate", []],
             ['POST', "/api/plan-days/{$d}/sessions", ['date' => '2026-12-14']],
             ['GET', "/api/sessions/{$s}", []],
-            ['PATCH', "/api/sessions/{$s}/exercises/{$e}", ['feito' => true]],
-            ['PUT', "/api/sessions/{$s}/exercises/{$e}/sets/1", ['carga_kg' => 999, 'reps' => 1]],
+            ['PATCH', "/api/sessions/{$s}/exercises/{$e}", ['done' => true]],
+            ['PUT', "/api/sessions/{$s}/exercises/{$e}/sets/1", ['load_kg' => 999, 'reps' => 1]],
             ['DELETE', "/api/sessions/{$s}/exercises/{$e}/sets/1", []],
             ['POST', "/api/sessions/{$s}/suggestions", []],
         ] as [$metodo, $url, $corpo]) {
@@ -82,9 +82,9 @@ class IsolationTest extends TestCase
 
         $id = $this->postJson('/api/plans', [
             'user_id' => $ana, // campo "malicioso": deve ser ignorado
-            'goal' => 'forca', 'level' => 'iniciante', 'equipment' => 'halteres', 'titulo' => 'Do Bruno',
-            'dias' => [['dia_semana' => 2, 'nome' => 'A', 'foco' => 'x', 'exercicios' => [
-                ['nome' => 'Rosca', 'series' => 3, 'repeticoes' => '10', 'descanso' => '45s'],
+            'goal' => 'forca', 'level' => 'iniciante', 'equipment' => 'halteres', 'title' => 'Do Bruno',
+            'days' => [['weekday' => 2, 'name' => 'A', 'focus' => 'x', 'exercises' => [
+                ['name' => 'Rosca', 'sets' => 3, 'reps' => '10', 'rest' => '45s'],
             ]]],
         ])->assertCreated()->json('data.id');
 

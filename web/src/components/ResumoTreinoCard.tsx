@@ -3,7 +3,7 @@ import { mostrarCarga } from '../types'
 import { textoRecorde, textoSequencia, textoVariacaoVolume } from '../mensagens'
 
 export function ResumoTreinoCard({ resumo }: { resumo: ResumoTreino }) {
-  const sequencia = textoSequencia(resumo.semanas_seguidas)
+  const sequencia = textoSequencia(resumo.week_streak)
 
   return (
     <div className="card resumo-treino">
@@ -16,7 +16,7 @@ export function ResumoTreinoCard({ resumo }: { resumo: ResumoTreino }) {
         </div>
         <div>
           <dt>Séries</dt>
-          <dd>{resumo.series}</dd>
+          <dd>{resumo.sets}</dd>
         </div>
         <div>
           <dt>Reps</dt>
@@ -24,11 +24,11 @@ export function ResumoTreinoCard({ resumo }: { resumo: ResumoTreino }) {
         </div>
       </dl>
 
-      {resumo.volume_vs_anterior_pct !== null && (
-        <p className="resumo-linha">{textoVariacaoVolume(resumo.volume_vs_anterior_pct)}</p>
+      {resumo.volume_vs_previous_pct !== null && (
+        <p className="resumo-linha">{textoVariacaoVolume(resumo.volume_vs_previous_pct)}</p>
       )}
-      {resumo.recordes.map((r) => (
-        <p className="resumo-linha" key={r.exercicio}>{textoRecorde(r.exercicio, r)}</p>
+      {resumo.records.map((r) => (
+        <p className="resumo-linha" key={r.exercise}>{textoRecorde(r.exercise, r)}</p>
       ))}
       {sequencia && <p className="resumo-linha destaque-linha">{sequencia}</p>}
     </div>

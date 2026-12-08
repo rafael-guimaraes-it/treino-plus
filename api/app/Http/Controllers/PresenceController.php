@@ -35,8 +35,8 @@ class PresenceController extends Controller
         $plan->load('activeEditors.user');
 
         return response()->json([
-            'editando_agora' => (new WorkoutPlanResource($plan))->toArray($request)['editando_agora'],
-            'versao' => $plan->version, // se mudou, alguém salvou: o editor avisa antes do 409
+            'editing_now' => (new WorkoutPlanResource($plan))->toArray($request)['editing_now'],
+            'version' => $plan->version, // se mudou, alguém salvou: o editor avisa antes do 409
         ]);
     }
 
