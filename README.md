@@ -8,6 +8,10 @@ App full-stack de treino de academia com **IA**: gera o plano semanal a partir d
 
 ![Demonstração do Treino+: modo treino com sugestão de carga da IA, recorde na hora e resumo do treino concluído](docs/treino-plus-demo.gif)
 
+**Demonstração completa (2 min):**
+
+https://github.com/user-attachments/assets/e458c554-6126-42f7-a739-e83e2765dc05
+
 <table>
   <tr>
     <td align="center" valign="top"><img src="docs/1-hoje.png" width="250" alt="Tela Hoje: o treino do dia com o botão Treinar agora"><br><sub><b>Hoje</b>: o treino do dia a um toque</sub></td>
