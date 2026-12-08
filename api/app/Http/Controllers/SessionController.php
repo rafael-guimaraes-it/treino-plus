@@ -79,7 +79,7 @@ class SessionController extends Controller
      * A rota usa scopeBindings(): o exercício PRECISA pertencer à sessão da URL,
      * senão é 404 — não dá para marcar exercício de outra sessão trocando o id.
      */
-    public function updateExercise(Request $request, WorkoutSession $session, SessionExercise $exercise): JsonResponse
+    public function updateExercise(Request $request, WorkoutSession $session, SessionExercise $exercise): SessionExerciseResource
     {
         $data = $request->validate([
             'done' => 'required|boolean',
@@ -90,59 +90,8 @@ class SessionController extends Controller
             'done_at' => $data['done'] ? now() : null,
         ]);
 
-        return response()->json([
-            'id' => $exercise->id,
-            'done' => $exercise->done,
-        ]);
-    }
-
-    /**
-     * Registra (ou corrige) uma série: PUT /sessions/{s}/exercises/{e}/sets/{numero}.
-     *
-     * PUT e não POST porque é idempotente: o número da série está na URL, então
-     * mandar de novo a mesma requisição (wifi ruim da academia, clique duplo)
-     * atualiza a mesma série em vez de criar uma duplicada.
-     */
-    public function saveSet(Request $request, WorkoutSession $session, SessionExercise $exercise, int $number): SessionExerciseResource
-    {
-        $data = $request->validate([
-            // null = peso do corpo. Até 999,99 kg cabe no decimal(6,2) da coluna.
-            'load_kg' => 'present|nullable|numeric|min:0|max:999.99',
-            'reps' => 'required|integer|min:0|max:999',
-        ]);
-
-        abort_if($number < 1 || $number > 30, 404);
-
-        DB::transaction(function () use ($exercise, $number, $data) {
-            $exercise->performedSets()->updateOrCreate(
-                ['set_number' => $number],
-                ['load_kg' => $data['load_kg'], 'reps' => $data['reps']],
-            );
-            $exercise->markDoneIfAllSetsLogged();
-        });
-
-        return $this->exerciseResource($session, $exercise);
-    }
-
-    /** Apaga uma série registrada por engano. */
-    public function deleteSet(WorkoutSession $session, SessionExercise $exercise, int $number): SessionExerciseResource
-    {
-        DB::transaction(function () use ($exercise, $number) {
-            $exercise->performedSets()->where('set_number', $number)->delete();
-            $exercise->unmarkDoneIfSetsMissing();
-        });
-
-        return $this->exerciseResource($session, $exercise);
-    }
-
-    /** Um exercício com as conquistas atualizadas (ex.: o recorde que a série acabou de bater). */
-    private function exerciseResource(WorkoutSession $session, SessionExercise $exercise): SessionExerciseResource
-    {
-        $exercise = $exercise->fresh(['planExercise', 'performedSets']);
-        $antes = $this->achievements->bestsBefore($session->loadMissing('exercises'))[$exercise->id] ?? null;
-
-        return (new SessionExerciseResource($exercise))
-            ->comConquistas($this->achievements->forExercise($exercise, $antes));
+        // O exercício inteiro, no mesmo formato das séries: o front só tem um jeito de ler a resposta.
+        return SessionExerciseResource::fresh($session, $exercise, $this->achievements);
     }
 
     /**

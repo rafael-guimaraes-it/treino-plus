@@ -48,7 +48,7 @@ class IsolationTest extends TestCase
     public function test_listagem_e_progresso_nao_mostram_dados_de_outro_usuario(): void
     {
         $this->getJson('/api/plans')->assertOk()->assertJsonCount(0, 'data');
-        $this->getJson('/api/progress')->assertOk()->assertJson(['plan' => null, 'exercises' => []]);
+        $this->getJson('/api/progress')->assertOk()->assertJson(['data' => ['plan' => null, 'exercises' => []]]);
     }
 
     public function test_nenhuma_rota_acessa_dados_de_outro_usuario_pelo_id(): void

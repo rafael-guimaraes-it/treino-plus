@@ -18,6 +18,7 @@ use App\Services\PlanEditor;
 use App\Services\PlanReviewer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
 
@@ -66,7 +67,8 @@ class PlanController extends Controller
         }
         unset($dia);
 
-        return response()->json($plan);
+        // Ainda não é um model (nada foi gravado), mas sai no mesmo envelope { data } de todo o resto.
+        return JsonResource::make($plan)->response();
     }
 
     /** Lista os planos salvos (sem exercícios, só o resumo). */
@@ -120,7 +122,7 @@ class PlanController extends Controller
     public function review(ReviewPlanRequest $request, WorkoutPlan $plan, PlanReviewer $reviewer): JsonResponse
     {
         try {
-            return response()->json($reviewer->review($plan, $request->validated()));
+            return JsonResource::make($reviewer->review($plan, $request->validated()))->response();
         } catch (AiException $e) {
             report($e); // registra como qualquer outra falha da IA
 

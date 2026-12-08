@@ -85,9 +85,9 @@ class PlanTest extends TestCase
         $resp = $this->postJson('/api/plan/generate', [...$this->params(), 'weekdays' => [5, 1, 3]]);
 
         $resp->assertOk()
-            ->assertJsonPath('days.0.weekday', 1)
-            ->assertJsonPath('days.1.weekday', 3)
-            ->assertJsonPath('days.2.weekday', 5);
+            ->assertJsonPath('data.days.0.weekday', 1)
+            ->assertJsonPath('data.days.1.weekday', 3)
+            ->assertJsonPath('data.days.2.weekday', 5);
 
         // O prompt enviado à IA cita os dias escolhidos.
         Http::assertSent(fn (Request $r) => str_contains(
@@ -136,7 +136,7 @@ class PlanTest extends TestCase
 
         $this->postJson('/api/plan/generate', [...$this->params(), 'weekdays' => [2]])
             ->assertOk()
-            ->assertJsonPath('days.0.exercises.0.reps', '10');
+            ->assertJsonPath('data.days.0.exercises.0.reps', '10');
     }
 
     public function test_nao_repete_a_chamada_quando_a_cota_estoura_429(): void

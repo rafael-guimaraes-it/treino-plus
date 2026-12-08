@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\Role;
 use App\Enums\TrainerStatus;
+use App\Http\Resources\TrainerPreviewResource;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,8 +23,7 @@ class ContaController extends Controller
     {
         $personal = $this->personalDoCodigo($request);
 
-        // Só o nome: o código é público (o personal espalha), o e-mail dele não precisa ser.
-        return response()->json(['name' => $personal->name]);
+        return (new TrainerPreviewResource($personal))->response();
     }
 
     /** Passo 2: o aluno confirmou. O personal passa a ver e editar os planos dele. */
@@ -32,7 +33,7 @@ class ContaController extends Controller
 
         $request->user()->forceFill(['personal_id' => $personal->id])->save();
 
-        return response()->json(AuthController::dados($request->user()->refresh()));
+        return (new UserResource($request->user()->refresh()))->response();
     }
 
     /** Valida o código e devolve o personal APROVADO dono dele. */
@@ -66,7 +67,7 @@ class ContaController extends Controller
     {
         $request->user()->forceFill(['personal_id' => null])->save();
 
-        return response()->json(AuthController::dados($request->user()->refresh()));
+        return (new UserResource($request->user()->refresh()))->response();
     }
 
     /** Personal troca o código (ex.: vazou). Quem já entrou continua vinculado. */
@@ -75,6 +76,6 @@ class ContaController extends Controller
         abort_unless($request->user()->isApprovedPersonal(), 404);
         $request->user()->regenerateInviteCode();
 
-        return response()->json(AuthController::dados($request->user()));
+        return (new UserResource($request->user()))->response();
     }
 }

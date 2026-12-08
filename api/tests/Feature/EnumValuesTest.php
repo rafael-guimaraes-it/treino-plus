@@ -18,10 +18,10 @@ class EnumValuesTest extends TestCase
 
         $this->getJson('/api/options')
             ->assertOk()
-            ->assertJsonCount(count(Goal::cases()), 'goals')
-            ->assertJsonPath('goals.0', ['value' => 'hypertrophy', 'label' => 'Hipertrofia (ganhar massa)'])
-            ->assertJsonPath('levels.0.value', 'beginner')
-            ->assertJsonPath('equipment.0.value', 'full_gym');
+            ->assertJsonCount(count(Goal::cases()), 'data.goals')
+            ->assertJsonPath('data.goals.0', ['value' => 'hypertrophy', 'label' => 'Hipertrofia (ganhar massa)'])
+            ->assertJsonPath('data.levels.0.value', 'beginner')
+            ->assertJsonPath('data.equipment.0.value', 'full_gym');
     }
 
     public function test_valor_antigo_em_portugues_e_recusado(): void

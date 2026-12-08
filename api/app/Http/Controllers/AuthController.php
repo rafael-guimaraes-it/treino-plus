@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Role;
 use App\Enums\TrainerStatus;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -60,7 +61,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate(); // nova sessão ao logar: evita fixação de sessão
 
-        return response()->json(self::dados($user), 201);
+        return (new UserResource($user))->response()->setStatusCode(201);
     }
 
     public function login(Request $request): JsonResponse
@@ -82,7 +83,7 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return response()->json(self::dados($request->user()));
+        return (new UserResource($request->user()))->response();
     }
 
     public function logout(Request $request): Response
@@ -96,26 +97,6 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(self::dados($request->user()));
-    }
-
-    /** O que o front sabe de quem está logado. Público para o ContaController reaproveitar. */
-    public static function dados(User $user): array
-    {
-        $user->loadMissing('personal');
-
-        return [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'role' => $user->role,
-            // Personal: situação do cadastro e o código que ele passa aos alunos (só se aprovado).
-            'trainer_status' => $user->isPersonal() ? $user->personal_status : null,
-            'invite_code' => $user->isApprovedPersonal() ? $user->invite_code : null,
-            // Aluno: quem é o personal dele.
-            'trainer' => $user->personal
-                ? ['id' => $user->personal->id, 'name' => $user->personal->name]
-                : null,
-        ];
+        return (new UserResource($request->user()))->response();
     }
 }

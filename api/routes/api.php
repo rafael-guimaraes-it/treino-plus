@@ -8,6 +8,7 @@ use App\Http\Controllers\PlanController;
 use App\Http\Controllers\PresenceController;
 use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\SetController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -68,9 +69,9 @@ Route::middleware('auth')->group(function () {
 
     // Séries de um exercício da sessão. {number} = número da série (1, 2, 3...).
     // scopeBindings: o exercício precisa ser DESTA sessão; can: a sessão precisa ser SUA.
-    Route::put('/sessions/{session}/exercises/{exercise}/sets/{number}', [SessionController::class, 'saveSet'])
+    Route::put('/sessions/{session}/exercises/{exercise}/sets/{number}', [SetController::class, 'update'])
         ->scopeBindings()->whereNumber('number')->can('update', 'session');
-    Route::delete('/sessions/{session}/exercises/{exercise}/sets/{number}', [SessionController::class, 'deleteSet'])
+    Route::delete('/sessions/{session}/exercises/{exercise}/sets/{number}', [SetController::class, 'destroy'])
         ->scopeBindings()->whereNumber('number')->can('update', 'session');
 
     // Evolução dos exercícios do plano em uso.

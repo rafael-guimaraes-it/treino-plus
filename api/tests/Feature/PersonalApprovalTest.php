@@ -23,9 +23,9 @@ class PersonalApprovalTest extends TestCase
     public function test_cadastro_de_personal_nasce_pendente_sem_codigo(): void
     {
         $this->cadastrarPersonal()->assertCreated()
-            ->assertJsonPath('role', 'trainer')
-            ->assertJsonPath('trainer_status', 'pending')
-            ->assertJsonPath('invite_code', null);
+            ->assertJsonPath('data.role', 'trainer')
+            ->assertJsonPath('data.trainer_status', 'pending')
+            ->assertJsonPath('data.invite_code', null);
     }
 
     public function test_personal_pendente_nao_tem_alunos_nem_gera_codigo(): void
@@ -57,7 +57,7 @@ class PersonalApprovalTest extends TestCase
         // Passo 1: confere. Ainda NÃO vinculou.
         $this->postJson('/api/me/trainer/preview', ['code' => $carlos->invite_code])
             ->assertOk()
-            ->assertExactJson(['name' => 'Carlos']); // só o nome: nem e-mail nem outros dados
+            ->assertExactJson(['data' => ['name' => 'Carlos']]); // só o nome: nem e-mail nem outros dados
         $this->assertNull($aluno->fresh()->personal_id);
 
         // Passo 2: confirma.

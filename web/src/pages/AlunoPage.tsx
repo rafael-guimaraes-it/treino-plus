@@ -31,7 +31,7 @@ export function AlunoPage() {
   return (
     <section className="aluno-pagina">
       <Link className="voltar" to="/alunos">← Alunos</Link>
-      <h2>{dados.student.name}</h2>
+      <h2>{dados.name}</h2>
 
       <div className="acoes">
         <Link className="botao" to={`/alunos/${id}/novo`}>Montar plano com IA</Link>
@@ -61,12 +61,12 @@ export function AlunoPage() {
 
       <div className="card">
         <h3>Últimos treinos</h3>
-        {dados.sessions.length === 0 ? (
+        {dados.recent_sessions.length === 0 ? (
           <p className="contexto">Ainda não treinou.</p>
         ) : (
           <table className="tabela-progresso">
             <tbody>
-              {dados.sessions.map((t) => (
+              {dados.recent_sessions.map((t) => (
                 <tr key={t.id}>
                   <td>{dataCurta(t.date)}</td>
                   <td>{t.day_name}</td>

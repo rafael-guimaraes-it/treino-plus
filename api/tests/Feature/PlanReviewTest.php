@@ -65,9 +65,9 @@ class PlanReviewTest extends TestCase
 
         $this->postJson("/api/plans/{$this->plano['id']}/review", $this->rascunho())
             ->assertOk()
-            ->assertJsonPath('summary', 'Você dobrou o trabalho de peito no Dia A.')
-            ->assertJsonPath('notes.0.type', 'redundancy')
-            ->assertJsonPath('notes.1.day', null);
+            ->assertJsonPath('data.summary', 'Você dobrou o trabalho de peito no Dia A.')
+            ->assertJsonPath('data.notes.0.type', 'redundancy')
+            ->assertJsonPath('data.notes.1.day', null);
     }
 
     public function test_o_prompt_leva_antes_depois_e_fatos_calculados(): void
@@ -96,9 +96,9 @@ class PlanReviewTest extends TestCase
 
         $this->postJson("/api/plans/{$this->plano['id']}/review", $this->rascunho())
             ->assertOk()
-            ->assertJsonCount(1, 'notes')
-            ->assertJsonPath('notes.0.type', 'other')
-            ->assertJsonPath('notes.0.level', 'tip');
+            ->assertJsonCount(1, 'data.notes')
+            ->assertJsonPath('data.notes.0.type', 'other')
+            ->assertJsonPath('data.notes.0.level', 'tip');
     }
 
     public function test_nao_grava_nada(): void

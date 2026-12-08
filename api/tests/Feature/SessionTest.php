@@ -90,10 +90,10 @@ class SessionTest extends TestCase
         $sessao = $this->postJson("/api/plan-days/{$dayId}/sessions", ['date' => '2026-12-07'])->json('data');
         $url = "/api/sessions/{$sessao['id']}/exercises/{$sessao['exercises'][1]['id']}";
 
-        $this->patchJson($url, ['done' => true])->assertOk()->assertJson(['done' => true]);
+        $this->patchJson($url, ['done' => true])->assertOk()->assertJson(['data' => ['done' => true]]);
         $this->assertDatabaseHas('session_exercises', ['id' => $sessao['exercises'][1]['id'], 'done' => true]);
 
-        $this->patchJson($url, ['done' => false])->assertOk()->assertJson(['done' => false]);
+        $this->patchJson($url, ['done' => false])->assertOk()->assertJson(['data' => ['done' => false]]);
         $this->assertDatabaseHas('session_exercises', ['id' => $sessao['exercises'][1]['id'], 'done_at' => null]);
     }
 

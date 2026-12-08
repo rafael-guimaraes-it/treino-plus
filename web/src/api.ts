@@ -1,6 +1,6 @@
 // Todas as chamadas HTTP num lugar só. Os componentes não sabem URL nem
 // formato de erro do Laravel — só chamam funções. Trocar a API = mexer aqui.
-import type { AlunoResumo, ExercicioSessao, Form, Opcoes, Opiniao, Papel, Params, Pessoa, Plano, PlanoEditado, PlanoSalvo, Progresso, Sessao, Usuario } from './types'
+import type { AlunoDetalhe, AlunoResumo, ExercicioSessao, Form, Opcoes, Opiniao, Papel, Params, Pessoa, Plano, PlanoEditado, PlanoSalvo, Progresso, Sessao, Usuario } from './types'
 
 // Mesma origem do front: o Vite repassa /api para o Laravel (ver vite.config.ts).
 const API_BASE = '/api'
@@ -71,111 +71,72 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T
 }
 
+// Toda resposta de sucesso da API vem no envelope { data: ... } (API Resources do Laravel).
+// Este atalho tira o envelope, para as telas receberem direto o que pediram.
+const dados = <T>(path: string, init?: RequestInit) => request<{ data: T }>(path, init).then((r) => r.data)
+
+const post = (body?: unknown): RequestInit => ({ method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
+
 export const api = {
   // ---------- conta ----------
-  eu: () => request<Usuario>('/me'),
-  entrar: (email: string, senha: string) =>
-    request<Usuario>('/login', { method: 'POST', body: JSON.stringify({ email, password: senha }) }),
+  eu: () => dados<Usuario>('/me'),
+  entrar: (email: string, senha: string) => dados<Usuario>('/login', post({ email, password: senha })),
   cadastrar: (nome: string, email: string, senha: string, confirmacao: string, papel: Papel) =>
-    request<Usuario>('/register', {
-      method: 'POST',
-      body: JSON.stringify({ name: nome, email, password: senha, password_confirmation: confirmacao, role: papel }),
-    }),
+    dados<Usuario>('/register', post({ name: nome, email, password: senha, password_confirmation: confirmacao, role: papel })),
   // Passo 1: mostra com quem o aluno vai compartilhar os dados, sem vincular ainda.
-  conferirPersonal: (codigo: string) =>
-    request<{ name: string }>('/me/trainer/preview', { method: 'POST', body: JSON.stringify({ code: codigo }) }),
+  conferirPersonal: (codigo: string) => dados<{ name: string }>('/me/trainer/preview', post({ code: codigo })),
   // Passo 2: o aluno confirmou.
-  vincularPersonal: (codigo: string) =>
-    request<Usuario>('/me/trainer', { method: 'POST', body: JSON.stringify({ code: codigo }) }),
-  desvincularPersonal: () => request<Usuario>('/me/trainer', { method: 'DELETE' }),
-  novoCodigoConvite: () => request<Usuario>('/me/invite-code', { method: 'POST' }),
+  vincularPersonal: (codigo: string) => dados<Usuario>('/me/trainer', post({ code: codigo })),
+  desvincularPersonal: () => dados<Usuario>('/me/trainer', { method: 'DELETE' }),
+  novoCodigoConvite: () => dados<Usuario>('/me/invite-code', post()),
+  sair: () => request<void>('/logout', post()),
 
   // ---------- personal ----------
-  alunos: () => request<{ data: AlunoResumo[] }>('/students').then((r) => r.data),
-  aluno: (id: number) =>
-    request<{
-      student: { id: number; name: string; email: string }
-      plans: PlanoSalvo[]
-      sessions: { id: number; date: string; day_name: string; done_count: number; exercise_count: number }[]
-    }>(`/students/${id}`),
+  alunos: () => dados<AlunoResumo[]>('/students'),
+  aluno: (id: number) => dados<AlunoDetalhe>(`/students/${id}`),
   salvarPlanoParaAluno: (alunoId: number, params: Params, plano: Plano) =>
-    request<{ data: PlanoSalvo }>(`/students/${alunoId}/plans`, {
-      method: 'POST',
-      body: JSON.stringify({ ...params, ...plano }),
-    }).then((r) => r.data),
-  progressoDoAluno: (alunoId: number) => request<Progresso>(`/students/${alunoId}/progress`),
+    dados<PlanoSalvo>(`/students/${alunoId}/plans`, post({ ...params, ...plano })),
+  progressoDoAluno: (alunoId: number) => dados<Progresso>(`/students/${alunoId}/progress`),
 
   // ---------- "fulano está editando" ----------
   estouEditando: (planoId: number) =>
-    request<{ editing_now: Pessoa[]; version: number }>(`/plans/${planoId}/editing`, { method: 'POST' }),
+    dados<{ editing_now: Pessoa[]; version: number }>(`/plans/${planoId}/editing`, post()),
   saiDaEdicao: (planoId: number) => request<void>(`/plans/${planoId}/editing`, { method: 'DELETE' }),
-  sair: () => request<void>('/logout', { method: 'POST' }),
 
-  // ---------- treinos ----------
-  opcoes: () => request<Opcoes>('/options'),
-
-  gerarPlano: (form: Form) =>
-    request<Plano>('/plan/generate', { method: 'POST', body: JSON.stringify(form) }),
-
-  // API Resources do Laravel embrulham a resposta em { data: ... }
-  salvarPlano: (params: Params, plano: Plano) =>
-    request<{ data: PlanoSalvo }>('/plans', {
-      method: 'POST',
-      body: JSON.stringify({ ...params, ...plano }),
-    }).then((r) => r.data),
-
-  listarPlanos: () => request<{ data: PlanoSalvo[] }>('/plans').then((r) => r.data),
-
-  buscarPlano: (id: number) => request<{ data: PlanoSalvo }>(`/plans/${id}`).then((r) => r.data),
-
+  // ---------- planos ----------
+  opcoes: () => dados<Opcoes>('/options'),
+  gerarPlano: (form: Form) => dados<Plano>('/plan/generate', post(form)),
+  salvarPlano: (params: Params, plano: Plano) => dados<PlanoSalvo>('/plans', post({ ...params, ...plano })),
+  listarPlanos: () => dados<PlanoSalvo[]>('/plans'),
+  buscarPlano: (id: number) => dados<PlanoSalvo>(`/plans/${id}`),
   // Salva a edição. 409 = alguém salvou no meio (ErroApi.dados.current_plan traz o plano de agora).
   atualizarPlano: (id: number, rascunho: PlanoEditado) =>
-    request<{ data: PlanoSalvo }>(`/plans/${id}`, { method: 'PUT', body: JSON.stringify(rascunho) }).then(
-      (r) => r.data,
-    ),
-
+    dados<PlanoSalvo>(`/plans/${id}`, { method: 'PUT', body: JSON.stringify(rascunho) }),
   // Opinião da IA sobre o rascunho. Não grava nada.
-  opinarPlano: (id: number, rascunho: Omit<PlanoEditado, 'version'>) =>
-    request<Opiniao>(`/plans/${id}/review`, { method: 'POST', body: JSON.stringify(rascunho) }),
-
-  ativarPlano: (id: number) =>
-    request<{ data: PlanoSalvo }>(`/plans/${id}/activate`, { method: 'POST' }).then((r) => r.data),
-
+  opinarPlano: (id: number, rascunho: Omit<PlanoEditado, 'version'>) => dados<Opiniao>(`/plans/${id}/review`, post(rascunho)),
+  ativarPlano: (id: number) => dados<PlanoSalvo>(`/plans/${id}/activate`, post()),
   excluirPlano: (id: number) => request<void>(`/plans/${id}`, { method: 'DELETE' }),
 
+  // ---------- treino do dia ----------
   // Idempotente: mesmo dia + mesma data devolve a mesma sessão (com os checks já feitos).
-  iniciarSessao: (diaId: number, data: string) =>
-    request<{ data: Sessao }>(`/plan-days/${diaId}/sessions`, {
-      method: 'POST',
-      body: JSON.stringify({ date: data }),
-    }).then((r) => r.data),
-
-  buscarSessao: (id: number) => request<{ data: Sessao }>(`/sessions/${id}`).then((r) => r.data),
-
+  iniciarSessao: (diaId: number, data: string) => dados<Sessao>(`/plan-days/${diaId}/sessions`, post({ date: data })),
+  buscarSessao: (id: number) => dados<Sessao>(`/sessions/${id}`),
   // Uma chamada à IA por sessão: pedir de novo devolve a sugestão gravada (regenerate força).
   sugerirCargas: (sessaoId: number, refazer = false) =>
-    request<{ data: Sessao }>(`/sessions/${sessaoId}/suggestions`, {
-      method: 'POST',
-      body: JSON.stringify({ regenerate: refazer }),
-    }).then((r) => r.data),
-
-  progresso: () => request<Progresso>('/progress'),
-
-  // PUT: o número da série vai na URL, então reenviar a mesma série não duplica.
-  salvarSerie: (sessaoId: number, exercicioId: number, serie: number, cargaKg: number | null, reps: number) =>
-    request<{ data: ExercicioSessao }>(`/sessions/${sessaoId}/exercises/${exercicioId}/sets/${serie}`, {
-      method: 'PUT',
-      body: JSON.stringify({ load_kg: cargaKg, reps }),
-    }).then((r) => r.data),
-
-  apagarSerie: (sessaoId: number, exercicioId: number, serie: number) =>
-    request<{ data: ExercicioSessao }>(`/sessions/${sessaoId}/exercises/${exercicioId}/sets/${serie}`, {
-      method: 'DELETE',
-    }).then((r) => r.data),
-
+    dados<Sessao>(`/sessions/${sessaoId}/suggestions`, post({ regenerate: refazer })),
   marcarExercicio: (sessaoId: number, exercicioId: number, feito: boolean) =>
-    request<{ id: number; done: boolean }>(`/sessions/${sessaoId}/exercises/${exercicioId}`, {
+    dados<ExercicioSessao>(`/sessions/${sessaoId}/exercises/${exercicioId}`, {
       method: 'PATCH',
       body: JSON.stringify({ done: feito }),
     }),
+  // PUT: o número da série vai na URL, então reenviar a mesma série não duplica.
+  salvarSerie: (sessaoId: number, exercicioId: number, serie: number, cargaKg: number | null, reps: number) =>
+    dados<ExercicioSessao>(`/sessions/${sessaoId}/exercises/${exercicioId}/sets/${serie}`, {
+      method: 'PUT',
+      body: JSON.stringify({ load_kg: cargaKg, reps }),
+    }),
+  apagarSerie: (sessaoId: number, exercicioId: number, serie: number) =>
+    dados<ExercicioSessao>(`/sessions/${sessaoId}/exercises/${exercicioId}/sets/${serie}`, { method: 'DELETE' }),
+
+  progresso: () => dados<Progresso>('/progress'),
 }

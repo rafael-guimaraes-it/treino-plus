@@ -43,7 +43,7 @@ class ProgressTest extends TestCase
     {
         $this->getJson('/api/progress')
             ->assertOk()
-            ->assertJson(['plan' => null, 'exercises' => []]);
+            ->assertJson(['data' => ['plan' => null, 'exercises' => []]]);
     }
 
     public function test_calcula_um_ponto_por_treino_em_ordem_de_data(): void
@@ -55,12 +55,12 @@ class ProgressTest extends TestCase
         $this->treinar($dayId, '2026-12-07', 0, [[30, 10], [30, 9], [30, 8]]);
 
         $resp = $this->getJson('/api/progress')->assertOk()
-            ->assertJsonPath('exercises.0.name', 'Supino')
-            ->assertJsonCount(2, 'exercises.0.points')
-            ->assertJsonPath('exercises.0.points.0.date', '2026-12-07')
-            ->assertJsonPath('exercises.0.points.1.date', '2026-12-14');
+            ->assertJsonPath('data.exercises.0.name', 'Supino')
+            ->assertJsonCount(2, 'data.exercises.0.points')
+            ->assertJsonPath('data.exercises.0.points.0.date', '2026-12-07')
+            ->assertJsonPath('data.exercises.0.points.1.date', '2026-12-14');
 
-        $dia14 = $resp->json('exercises.0.points.1');
+        $dia14 = $resp->json('data.exercises.0.points.1');
         $this->assertEquals(32.5, $dia14['max_load_kg']);
         $this->assertSame(8, $dia14['reps_at_max_load']);          // empate em 32,5: vale a de mais reps
         $this->assertEquals(41.2, $dia14['e1rm']);                   // 32,5 × (1 + 8/30) = 41,17
@@ -74,7 +74,7 @@ class ProgressTest extends TestCase
         $dayId = $this->salvarPlano('Plano')['days'][0]['id'];
         $this->treinar($dayId, '2026-12-07', 1, [[null, 15], [null, 12]]);
 
-        $ponto = $this->getJson('/api/progress')->json('exercises.1.points.0');
+        $ponto = $this->getJson('/api/progress')->json('data.exercises.1.points.0');
 
         $this->assertNull($ponto['max_load_kg']);
         $this->assertNull($ponto['e1rm']);
@@ -87,7 +87,7 @@ class ProgressTest extends TestCase
         $dayId = $this->salvarPlano('Plano')['days'][0]['id'];
         $this->treinar($dayId, '2026-12-07', 0, [[20, 20]]); // 20 reps: fora da faixa da fórmula
 
-        $ponto = $this->getJson('/api/progress')->json('exercises.0.points.0');
+        $ponto = $this->getJson('/api/progress')->json('data.exercises.0.points.0');
 
         $this->assertEquals(20, $ponto['max_load_kg']);
         $this->assertNull($ponto['e1rm']);
@@ -100,9 +100,9 @@ class ProgressTest extends TestCase
         $this->treinar($primeiro['days'][0]['id'], '2026-12-07', 0, [[30, 10]]);
 
         $this->getJson('/api/progress')
-            ->assertJsonPath('plan.title', 'Em uso')
-            ->assertJsonCount(2, 'exercises')
-            ->assertJsonCount(1, 'exercises.0.points')
-            ->assertJsonCount(0, 'exercises.1.points');
+            ->assertJsonPath('data.plan.title', 'Em uso')
+            ->assertJsonCount(2, 'data.exercises')
+            ->assertJsonCount(1, 'data.exercises.0.points')
+            ->assertJsonCount(0, 'data.exercises.1.points');
     }
 }

@@ -65,7 +65,7 @@ class PersonalTest extends TestCase
 
         $this->postJson('/api/me/trainer', ['code' => $codigo])
             ->assertOk()
-            ->assertJsonPath('trainer.name', 'Carlos');
+            ->assertJsonPath('data.trainer.name', 'Carlos');
     }
 
     public function test_codigo_errado_e_personal_se_vinculando_sao_recusados(): void
@@ -80,7 +80,7 @@ class PersonalTest extends TestCase
     {
         $antigo = $this->personal->invite_code;
         $this->actingAs($this->personal);
-        $novo = $this->postJson('/api/me/invite-code')->assertOk()->json('invite_code');
+        $novo = $this->postJson('/api/me/invite-code')->assertOk()->json('data.invite_code');
         $this->assertNotSame($antigo, $novo);
 
         $this->actingAs(User::factory()->create());
@@ -139,8 +139,8 @@ class PersonalTest extends TestCase
         $this->actingAs($this->personal);
 
         $this->getJson("/api/sessions/{$s['id']}")->assertOk();
-        $this->getJson("/api/students/{$this->aluno->id}")->assertOk()->assertJsonPath('sessions.0.day_name', 'Dia A');
-        $this->getJson("/api/students/{$this->aluno->id}/progress")->assertOk()->assertJsonCount(1, 'exercises.0.points');
+        $this->getJson("/api/students/{$this->aluno->id}")->assertOk()->assertJsonPath('data.recent_sessions.0.day_name', 'Dia A');
+        $this->getJson("/api/students/{$this->aluno->id}/progress")->assertOk()->assertJsonCount(1, 'data.exercises.0.points');
     }
 
     // ---------- o que o personal NÃO pode ----------
@@ -171,7 +171,7 @@ class PersonalTest extends TestCase
 
     public function test_aluno_que_se_desvincula_some_para_o_personal_na_hora(): void
     {
-        $this->deleteJson('/api/me/trainer')->assertOk()->assertJsonPath('trainer', null);
+        $this->deleteJson('/api/me/trainer')->assertOk()->assertJsonPath('data.trainer', null);
 
         $this->actingAs($this->personal);
         $this->getJson('/api/students')->assertJsonCount(0, 'data');

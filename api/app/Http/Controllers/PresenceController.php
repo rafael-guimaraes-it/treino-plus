@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Resources\WorkoutPlanResource;
+use App\Http\Resources\PlanPresenceResource;
 use App\Models\PlanPresence;
 use App\Models\WorkoutPlan;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -22,7 +21,7 @@ class PresenceController extends Controller
 {
     private const VALIDADE_SEGUNDOS = 60;
 
-    public function heartbeat(Request $request, WorkoutPlan $plan): JsonResponse
+    public function heartbeat(Request $request, WorkoutPlan $plan): PlanPresenceResource
     {
         PlanPresence::updateOrCreate(
             ['workout_plan_id' => $plan->id, 'user_id' => $request->user()->id],
@@ -32,12 +31,7 @@ class PresenceController extends Controller
         // Faxina barata: apaga presenças vencidas deste plano.
         PlanPresence::where('workout_plan_id', $plan->id)->where('until', '<=', now())->delete();
 
-        $plan->load('activeEditors.user');
-
-        return response()->json([
-            'editing_now' => (new WorkoutPlanResource($plan))->toArray($request)['editing_now'],
-            'version' => $plan->version, // se mudou, alguém salvou: o editor avisa antes do 409
-        ]);
+        return new PlanPresenceResource($plan->load('activeEditors.user'));
     }
 
     /** Fechou o editor: some o aviso na hora (sem esperar expirar). */

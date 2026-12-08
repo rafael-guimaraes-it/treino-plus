@@ -18,7 +18,7 @@ class AuthTest extends TestCase
             'email' => 'rafael@exemplo.com',
             'password' => 'senha-segura',
             'password_confirmation' => 'senha-segura',
-        ])->assertCreated()->assertJson(['name' => 'Rafael', 'email' => 'rafael@exemplo.com']);
+        ])->assertCreated()->assertJson(['data' => ['name' => 'Rafael', 'email' => 'rafael@exemplo.com']]);
 
         $this->assertAuthenticated();
         $this->assertTrue(Hash::check('senha-segura', User::first()->password)); // gravada com hash
@@ -39,7 +39,7 @@ class AuthTest extends TestCase
         User::factory()->create(['email' => 'a@b.com', 'password' => 'senha-segura']);
 
         $this->postJson('/api/login', ['email' => 'a@b.com', 'password' => 'senha-segura'])->assertOk();
-        $this->getJson('/api/me')->assertOk()->assertJsonPath('email', 'a@b.com');
+        $this->getJson('/api/me')->assertOk()->assertJsonPath('data.email', 'a@b.com');
 
         $this->postJson('/api/logout')->assertNoContent();
         $this->assertGuest('web');

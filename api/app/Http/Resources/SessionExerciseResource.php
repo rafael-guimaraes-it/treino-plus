@@ -2,6 +2,9 @@
 
 namespace App\Http\Resources;
 
+use App\Models\SessionExercise;
+use App\Models\WorkoutSession;
+use App\Services\Achievements;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,6 +17,18 @@ class SessionExerciseResource extends JsonResource
 
     /** recorde / pronto_pra_subir deste exercício (Achievements::forExercise) */
     private array $conquistas = [];
+
+    /**
+     * Um exercício da sessão recarregado do banco, com as conquistas de agora
+     * (ex.: o recorde que a série acabou de bater). Usado ao marcar e ao registrar séries.
+     */
+    public static function fresh(WorkoutSession $session, SessionExercise $exercise, Achievements $achievements): static
+    {
+        $exercise = $exercise->fresh(['planExercise', 'performedSets']);
+        $antes = $achievements->bestsBefore($session->loadMissing('exercises'))[$exercise->id] ?? null;
+
+        return (new static($exercise))->comConquistas($achievements->forExercise($exercise, $antes));
+    }
 
     public function comConquistas(array $conquistas): static
     {

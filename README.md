@@ -4,7 +4,7 @@
 
 App full-stack de treino de academia com **IA**: gera o plano semanal a partir do seu objetivo, registra cada série no celular durante o treino, mostra a evolução de cada exercício e **sugere a carga do próximo treino** a partir do seu histórico. Alunos podem ter um **personal trainer**, que acompanha e ajusta os planos deles.
 
-> Projeto pessoal de portfólio · React + TypeScript · Laravel 13 · Google Gemini · 116 testes
+> Projeto pessoal de portfólio · React + TypeScript · Laravel 13 · Google Gemini · 125 testes
 
 <table>
   <tr>
@@ -47,8 +47,10 @@ App full-stack de treino de academia com **IA**: gera o plano semanal a partir d
 5. **Duas edições ao mesmo tempo não se apagam.** Concorrência otimista com compara-e-troca atômico: se outra edição chegou antes, 409, e a tela oferece descartar ou salvar por cima.
 6. **Permissões de três lados, testadas inclusive no que é proibido.** O personal vê e edita o plano do aluno, mas não exclui nem registra treino por ele; outro personal não vê nada. Os testes foram conferidos tirando a proteção de propósito.
 7. **Isolamento entre usuários rota por rota.** Trocar o id na URL (IDOR) dá 404 em todas as rotas, e o teste confere que nada mudou no banco.
-8. **Sem N+1.** A tela do treino faz o mesmo número de consultas com 2 ou com 8 exercícios (medido).
-9. **116 testes** de feature e de unidade, com a IA simulada (`Http::fake()`): respostas fora do formato, salto absurdo de carga, cota estourada.
+8. **Sem N+1.** A tela do treino faz o mesmo número de consultas com 2 ou com 8 exercícios (medido), e a lista de alunos calcula o último treino de todos numa consulta só.
+9. **Cada falha da IA tem nome.** Cota estourada, IA fora do ar, resposta fora do formato e chave errada são exceções diferentes, cada uma com a sua mensagem e o seu status. Não há `catch (\Throwable)` em volta da IA: um bug do código continua sendo bug (500), em vez de aparecer como "a IA falhou".
+10. **Contrato da API consistente.** Chaves e valores em inglês, toda resposta de sucesso no envelope `{ "data": ... }` (API Resources), e as opções do formulário vêm dos enums do PHP por `/api/options`: front e back não mantêm duas cópias da mesma lista.
+11. **125 testes** de feature e de unidade, com a IA simulada (`Http::fake()`): respostas fora do formato, salto absurdo de carga, cota estourada, timeout, chave inválida.
 
 **O porquê de cada decisão está em [docs/DECISOES.md](docs/DECISOES.md)**: login e segurança, personal e aluno, IA, dados, comemorações e frontend.
 
@@ -67,7 +69,7 @@ App full-stack de treino de academia com **IA**: gera o plano semanal a partir d
 
 ```
 React ──/api (mesma origem, cookie de sessão)──▶ Laravel ──▶ SQLite
-                                                  │  rotas com policies → controllers → serviços
+                                                  │  rotas com policies → controllers → serviços → API Resources (JSON)
                                                   └── GeminiService ──▶ Google Gemini
                                                       (só o backend fala com a IA: a chave nunca vai ao navegador)
 ```
@@ -95,8 +97,19 @@ Serviços (`api/app/Services`):
 | `PlanEditor` | Cria planos e aplica a edição no lugar, com controle de versão |
 | `PlanReviewer` | Opinião da IA sobre a edição (antes × depois) |
 
+Outras camadas (`api/app`):
+
+| Pasta | O que tem |
+|---|---|
+| `Http/Resources` | O contrato JSON: cada resposta é montada por um Resource, nunca à mão no controller |
+| `Enums` | Valores fixos (objetivo, nível, equipamento, papel, situação do personal...), com o texto em português das opções |
+| `Exceptions/Ai` | Uma exceção por motivo de falha da IA, cada uma com mensagem, status HTTP e nível de log |
+| `Policies` | Quem pode o quê, declarado nas rotas (`->can(...)`) |
+
 <details>
 <summary><b>Endpoints da API</b></summary>
+
+Toda resposta de sucesso vem em `{ "data": ... }`; erro vem em `{ "error": ... }` (falha da IA) ou `{ "message", "errors" }` (validação).
 
 | Método | Rota | O que faz |
 |---|---|---|
@@ -108,6 +121,7 @@ Serviços (`api/app/Services`):
 | GET | `/api/students` · `/api/students/{id}` | Personal: alunos, planos e últimos treinos de cada um |
 | POST | `/api/students/{id}/plans` | Personal salva um plano para o aluno |
 | GET | `/api/students/{id}/progress` | Personal: progresso do aluno |
+| GET | `/api/options` | Opções do formulário de novo treino (dos enums) |
 | POST | `/api/plan/generate` | Gera um plano com a IA (não grava) |
 | GET · POST | `/api/plans` | Lista / salva planos |
 | GET · PUT · DELETE | `/api/plans/{id}` | Plano completo / salva a edição (409 se mudou no meio) / exclui (o histórico fica) |

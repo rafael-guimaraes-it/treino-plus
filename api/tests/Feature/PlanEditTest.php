@@ -79,7 +79,7 @@ class PlanEditTest extends TestCase
         $this->salvar($r)->assertOk();
 
         // ...e o progresso do supino continua lá.
-        $supino = collect($this->getJson('/api/progress')->json('exercises'))->firstWhere('name', 'Supino reto');
+        $supino = collect($this->getJson('/api/progress')->json('data.exercises'))->firstWhere('name', 'Supino reto');
         $this->assertCount(1, $supino['points']);
     }
 

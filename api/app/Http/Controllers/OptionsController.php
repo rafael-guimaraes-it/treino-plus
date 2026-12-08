@@ -6,6 +6,7 @@ use App\Enums\Equipment;
 use App\Enums\Goal;
 use App\Enums\Level;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * As opções do formulário de novo treino, com o texto que aparece na tela.
@@ -16,10 +17,10 @@ class OptionsController extends Controller
 {
     public function index(): JsonResponse
     {
-        return response()->json([
+        return JsonResource::make([
             'goals' => Goal::options(),
             'levels' => Level::options(),
             'equipment' => Equipment::options(),
-        ]);
+        ])->response();
     }
 }

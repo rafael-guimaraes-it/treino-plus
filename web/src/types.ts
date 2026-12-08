@@ -29,6 +29,15 @@ export type AlunoResumo = {
   workouts_last_7_days: number
 }
 
+// A página de um aluno, vista pelo personal.
+export type AlunoDetalhe = {
+  id: number
+  name: string
+  email: string
+  plans: PlanoSalvo[]
+  recent_sessions: { id: number; date: string; day_name: string; done_count: number; exercise_count: number }[]
+}
+
 // Tipos compartilhados — espelham o contrato JSON da API (WorkoutPlanResource no Laravel).
 
 export type Exercicio = {
