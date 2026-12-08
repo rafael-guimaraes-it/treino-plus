@@ -49,7 +49,7 @@ class SessionExerciseResource extends JsonResource
                 'load_kg' => $this->suggested_load_kg,
                 'reps' => $this->suggested_reps,
                 'reason' => $this->suggestion_reason,
-                'source' => $this->suggestion_source, // 'ia' ou 'regra'
+                'source' => $this->suggestion_source, // 'ai' ou 'rule' (enum SuggestionSource)
             ] : null,
             'record' => $this->conquistas['record'] ?? null,
             'ready_to_progress' => $this->conquistas['ready_to_progress'] ?? null,

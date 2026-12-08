@@ -29,7 +29,7 @@ function App() {
           <>
             <nav className="menu">
               {/* Para o personal, os alunos vêm primeiro: é o que ele mais usa */}
-              {usuario.role === 'personal' && <NavLink to="/alunos">Alunos</NavLink>}
+              {usuario.role === 'trainer' && <NavLink to="/alunos">Alunos</NavLink>}
               {/* "end": senão o link "/" ficaria ativo em todas as rotas */}
               <NavLink to="/" end>Hoje</NavLink>
               <NavLink to="/treinos" end>Treinos</NavLink>

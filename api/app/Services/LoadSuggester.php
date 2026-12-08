@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\SuggestionSource;
 use App\Models\SessionExercise;
 use App\Models\WorkoutSession;
 use Illuminate\Support\Facades\DB;
@@ -26,8 +27,8 @@ class LoadSuggester
         private GeminiService $gemini,
     ) {}
 
-    /** Calcula e grava as sugestões. Devolve a fonte usada: 'ia', 'regra' ou null (sem histórico). */
-    public function suggestFor(WorkoutSession $session): ?string
+    /** Calcula e grava as sugestões. Devolve a fonte usada, ou null (sem histórico). */
+    public function suggestFor(WorkoutSession $session): ?SuggestionSource
     {
         $session->loadMissing('exercises');
         $historico = $this->history->recentSetsBefore($session, self::TREINOS_NO_HISTORICO);
@@ -64,12 +65,12 @@ class LoadSuggester
                     'suggested_load_kg' => $final['load_kg'],
                     'suggested_reps' => $final['reps'],
                     'suggestion_reason' => mb_substr($final['reason'], 0, 255),
-                    'suggestion_source' => isset($daIa[$ex->id]) ? 'ia' : 'regra',
+                    'suggestion_source' => isset($daIa[$ex->id]) ? SuggestionSource::Ai : SuggestionSource::Rule,
                 ]);
             }
         });
 
-        return $daIa ? 'ia' : 'regra';
+        return $daIa ? SuggestionSource::Ai : SuggestionSource::Rule;
     }
 
     /** @return array<int, array{carga_kg: float, reps: string, motivo: string}> só as sugestões válidas */

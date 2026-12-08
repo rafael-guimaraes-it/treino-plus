@@ -25,7 +25,7 @@ class PresenceTest extends TestCase
 
         $this->actingAs($this->aluno);
         $this->plano = $this->postJson('/api/plans', [
-            'goal' => 'forca', 'level' => 'iniciante', 'equipment' => 'halteres', 'title' => 'P',
+            'goal' => 'strength', 'level' => 'beginner', 'equipment' => 'dumbbells', 'title' => 'P',
             'days' => [['weekday' => 1, 'name' => 'A', 'focus' => 'x', 'exercises' => [
                 ['name' => 'Rosca', 'sets' => 3, 'reps' => '10', 'rest' => '45s'],
             ]]],
@@ -41,7 +41,7 @@ class PresenceTest extends TestCase
         $this->actingAs($this->aluno);
         $this->getJson("/api/plans/{$this->plano}")
             ->assertJsonPath('data.editing_now.0.name', 'Carlos')
-            ->assertJsonPath('data.editing_now.0.role', 'personal');
+            ->assertJsonPath('data.editing_now.0.role', 'trainer');
 
         // A Ana abre o editor também: o heartbeat dela já mostra o Carlos.
         $this->postJson("/api/plans/{$this->plano}/editing")->assertJsonPath('editing_now.0.name', 'Carlos');

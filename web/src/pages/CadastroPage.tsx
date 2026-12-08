@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { ErroApi } from '../api'
 import { useAuth } from '../auth/AuthContext'
+import type { Papel } from '../types'
 
 type Campo = 'name' | 'email' | 'password'
 
@@ -11,7 +12,7 @@ export function CadastroPage() {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [confirmacao, setConfirmacao] = useState('')
-  const [papel, setPapel] = useState<'aluno' | 'personal'>('aluno')
+  const [papel, setPapel] = useState<Papel>('student')
   const [erros, setErros] = useState<Partial<Record<Campo, string>>>({})
   const [erroGeral, setErroGeral] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -40,15 +41,15 @@ export function CadastroPage() {
       <fieldset className="papel">
         <legend>Você é</legend>
         <label>
-          <input type="radio" name="papel" checked={papel === 'aluno'} onChange={() => setPapel('aluno')} />
+          <input type="radio" name="papel" checked={papel === 'student'} onChange={() => setPapel('student')} />
           Aluno
         </label>
         <label>
-          <input type="radio" name="papel" checked={papel === 'personal'} onChange={() => setPapel('personal')} />
+          <input type="radio" name="papel" checked={papel === 'trainer'} onChange={() => setPapel('trainer')} />
           Personal trainer
         </label>
       </fieldset>
-      {papel === 'personal' && (
+      {papel === 'trainer' && (
         <p className="contexto">
           Seu cadastro de personal passa por aprovação. Depois de aprovado, você recebe um código para passar aos
           seus alunos, e só quem digitar o código aparece para você.

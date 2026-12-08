@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\SuggestionSource;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,6 +18,7 @@ class SessionExercise extends Model
         'done' => 'boolean',
         'done_at' => 'datetime',
         'suggested_load_kg' => 'float',
+        'suggestion_source' => SuggestionSource::class,
         'sets' => 'integer',
         'position' => 'integer',
     ];

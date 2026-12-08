@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\Role;
+use App\Enums\TrainerStatus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -37,8 +39,8 @@ class UserFactory extends Factory
     public function personalAprovado(): static
     {
         return $this->state(fn () => [
-            'role' => User::PERSONAL,
-            'personal_status' => User::APROVADO,
+            'role' => Role::Trainer,
+            'personal_status' => TrainerStatus::Approved,
             'personal_reviewed_at' => now(),
         ])->afterCreating(fn (User $u) => $u->regenerateInviteCode());
     }
@@ -47,8 +49,8 @@ class UserFactory extends Factory
     public function personalPendente(): static
     {
         return $this->state(fn () => [
-            'role' => User::PERSONAL,
-            'personal_status' => User::PENDENTE,
+            'role' => Role::Trainer,
+            'personal_status' => TrainerStatus::Pending,
         ]);
     }
 

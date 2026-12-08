@@ -1,4 +1,5 @@
-export type Papel = 'aluno' | 'personal'
+// Valores dos enums do back (app/Enums). O texto em português fica na tela.
+export type Papel = 'student' | 'trainer'
 
 export type Usuario = {
   id: number
@@ -6,7 +7,7 @@ export type Usuario = {
   email: string
   role: Papel
   // Personal nasce "pendente": só depois de aprovado ganha código e acesso a alunos.
-  trainer_status: 'pendente' | 'aprovado' | 'recusado' | null
+  trainer_status: 'pending' | 'approved' | 'rejected' | null
   invite_code: string | null // só o personal aprovado tem
   trainer: { id: number; name: string } | null // o personal do aluno
 }
@@ -86,14 +87,14 @@ export type ExercicioSessao = {
   // Conquistas, calculadas no back a partir do histórico (null = nada a comemorar)
   record: Recorde | null
   ready_to_progress: { load_kg: number } | null
-  // Sugestão de carga para hoje. fonte 'regra' = a IA estava indisponível ou saiu dos limites.
-  suggestion: { load_kg: number; reps: string; reason: string; source: 'ia' | 'regra' } | null
+  // Sugestão de carga para hoje. source 'rule' = a IA estava indisponível ou saiu dos limites.
+  suggestion: { load_kg: number; reps: string; reason: string; source: 'ai' | 'rule' } | null
   // Só vem ao abrir a sessão (não ao salvar uma série): o front mantém o que já tinha.
   last_session?: { date: string; sets: SerieFeita[] } | null
 }
 
 export type Recorde = {
-  type: 'carga' | '1rm' | 'reps' // maior carga · mais força estimada · mais reps sem carga
+  type: 'load' | 'e1rm' | 'reps' // maior carga · mais força estimada · mais reps sem carga
   value: number
   previous: number
 }
@@ -175,8 +176,8 @@ export type PlanoEditado = {
 }
 
 export type Observacao = {
-  type: 'sobrecarga' | 'redundancia' | 'equilibrio' | 'recuperacao' | 'volume' | 'outro'
-  level: 'atencao' | 'dica' | 'ok'
+  type: 'overload' | 'redundancy' | 'balance' | 'recovery' | 'volume' | 'other'
+  level: 'warning' | 'tip' | 'ok'
   message: string
   day: string | null
 }
@@ -184,6 +185,15 @@ export type Observacao = {
 export type Opiniao = {
   summary: string
   notes: Observacao[]
+}
+
+// Opções do formulário de novo treino, servidas por GET /api/options (fonte: enums do back).
+export type Opcao = { value: string; label: string }
+
+export type Opcoes = {
+  goals: Opcao[]
+  levels: Opcao[]
+  equipment: Opcao[]
 }
 
 export type Params = {
@@ -246,7 +256,7 @@ export const mostrarCarga = (kg: number | null) =>
 
 // Autoria com a preposição certa: "por você", "pelo personal Carlos", "por Ana".
 export const porQuem = (p: Pessoa) =>
-  p.is_me ? 'por você' : p.role === 'personal' ? `pelo personal ${p.name}` : `por ${p.name}`
+  p.is_me ? 'por você' : p.role === 'trainer' ? `pelo personal ${p.name}` : `por ${p.name}`
 
 // "agora há pouco", "há 5 min", "há 3 h", "há 2 dias"
 export function haQuantoTempo(iso: string): string {

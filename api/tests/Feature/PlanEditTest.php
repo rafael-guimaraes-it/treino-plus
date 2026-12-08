@@ -18,7 +18,7 @@ class PlanEditTest extends TestCase
         parent::setUp();
 
         $this->plano = $this->postJson('/api/plans', [
-            'goal' => 'hipertrofia', 'level' => 'iniciante', 'equipment' => 'academia_completa',
+            'goal' => 'hypertrophy', 'level' => 'beginner', 'equipment' => 'full_gym',
             'title' => 'Plano original',
             'days' => [
                 ['weekday' => 1, 'name' => 'Dia A', 'focus' => 'Peito', 'exercises' => [
@@ -132,7 +132,7 @@ class PlanEditTest extends TestCase
     public function test_recusa_id_de_exercicio_de_outro_plano(): void
     {
         $alheio = $this->postJson('/api/plans', [
-            'goal' => 'forca', 'level' => 'iniciante', 'equipment' => 'halteres', 'title' => 'Outro',
+            'goal' => 'strength', 'level' => 'beginner', 'equipment' => 'dumbbells', 'title' => 'Outro',
             'days' => [['weekday' => 2, 'name' => 'X', 'focus' => 'x', 'exercises' => [
                 ['name' => 'Rosca', 'sets' => 3, 'reps' => '10', 'rest' => '45s'],
             ]]],

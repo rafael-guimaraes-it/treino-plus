@@ -54,7 +54,7 @@ function paraEnvio(r: Rascunho): PlanoEditado {
   }
 }
 
-const ICONE_NIVEL = { atencao: '⚠️', dica: '💡', ok: '✅' } as const
+const ICONE_NIVEL = { warning: '⚠️', tip: '💡', ok: '✅' } as const
 
 export function EditarPlanoPage() {
   const { id } = useParams()

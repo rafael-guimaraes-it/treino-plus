@@ -59,7 +59,7 @@ export function ExercicioSessaoCard({ ex, onMarcar, onSalvarSerie, onApagarSerie
       {ex.suggestion && !ex.done && (
         <p className="sugestao-carga">
           <strong>
-            {ex.suggestion.source === 'ia' ? '✨ IA sugere' : 'Sugestão'}: {mostrarCarga(ex.suggestion.load_kg)} kg × {ex.suggestion.reps}
+            {ex.suggestion.source === 'ai' ? '✨ IA sugere' : 'Sugestão'}: {mostrarCarga(ex.suggestion.load_kg)} kg × {ex.suggestion.reps}
           </strong>
           <span>{ex.suggestion.reason}</span>
         </p>

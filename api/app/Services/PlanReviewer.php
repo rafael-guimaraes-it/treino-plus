@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\ReviewNoteLevel;
+use App\Enums\ReviewNoteType;
 use App\Models\WorkoutPlan;
 
 /**
@@ -15,10 +17,6 @@ use App\Models\WorkoutPlan;
  */
 class PlanReviewer
 {
-    private const TIPOS = ['sobrecarga', 'redundancia', 'equilibrio', 'recuperacao', 'volume', 'outro'];
-
-    private const NIVEIS = ['atencao', 'dica', 'ok'];
-
     private const DIAS = [1 => 'segunda', 2 => 'terça', 3 => 'quarta', 4 => 'quinta', 5 => 'sexta', 6 => 'sábado', 7 => 'domingo'];
 
     public function __construct(private GeminiService $gemini) {}
@@ -42,7 +40,7 @@ class PlanReviewer
         ])->values()->all();
 
         $dados = json_encode([
-            'student' => ['goal' => $plan->goal, 'level' => $plan->level, 'equipment' => $plan->equipment],
+            'student' => ['goal' => $plan->goal->label(), 'level' => $plan->level->label(), 'equipment' => $plan->equipment->label()],
             'plan_before' => $antes,
             'plan_after' => $depois,
             'computed_facts' => $this->facts($rascunho['days']),
@@ -53,10 +51,10 @@ class PlanReviewer
         Compare "plan_before" e "plan_after" e comente o que MUDOU e como isso afeta o treino.
 
         Observe principalmente:
-        - sobrecarga: um grupo muscular trabalhado demais na semana ou num dia;
-        - redundancia: um exercício que faz praticamente o mesmo trabalho de outro já presente;
-        - recuperacao: o mesmo grupo muscular principal em dias seguidos;
-        - equilibrio: grupos esquecidos ou desproporção (ex.: muito empurrar, pouco puxar);
+        - overload: um grupo muscular trabalhado demais na semana ou num dia;
+        - redundancy: um exercício que faz praticamente o mesmo trabalho de outro já presente;
+        - recovery: o mesmo grupo muscular principal em dias seguidos;
+        - balance: grupos esquecidos ou desproporção (ex.: muito empurrar, pouco puxar);
         - volume: séries demais ou de menos para o nível do aluno.
         Os "computed_facts" estão corretos: use-os em vez de recontar.
 
@@ -65,8 +63,8 @@ class PlanReviewer
 
         Responda SOMENTE com JSON neste formato:
         {"summary": "uma frase sobre a edição", "notes": [
-          {"type": "sobrecarga|redundancia|recuperacao|equilibrio|volume|outro",
-           "level": "atencao|dica|ok", "message": "frase curta e específica", "day": "nome do dia ou null"}
+          {"type": "overload|redundancy|recovery|balance|volume|other",
+           "level": "warning|tip|ok", "message": "frase curta e específica", "day": "nome do dia ou null"}
         ]}
 
         Regras:
@@ -106,8 +104,9 @@ class PlanReviewer
             ->filter(fn ($o) => is_array($o) && is_string($o['message'] ?? null) && trim($o['message']) !== '')
             ->take(5)
             ->map(fn ($o) => [
-                'type' => in_array($o['type'] ?? null, self::TIPOS, true) ? $o['type'] : 'outro',
-                'level' => in_array($o['level'] ?? null, self::NIVEIS, true) ? $o['level'] : 'dica',
+                // Valor fora da lista vira o padrão, em vez de derrubar a resposta inteira.
+                'type' => ReviewNoteType::tryFrom((string) ($o['type'] ?? '')) ?? ReviewNoteType::Other,
+                'level' => ReviewNoteLevel::tryFrom((string) ($o['level'] ?? '')) ?? ReviewNoteLevel::Tip,
                 'message' => mb_substr(trim($o['message']), 0, 240),
                 'day' => is_string($o['day'] ?? null) && $o['day'] !== 'null' ? mb_substr($o['day'], 0, 80) : null,
             ])

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\RecordType;
 use App\Models\SessionExercise;
 use App\Models\WorkoutSession;
 use Illuminate\Support\Carbon;
@@ -83,21 +84,21 @@ class Achievements
         if ($comCarga && $antes['load'] !== null) {
             $carga = max(array_column($comCarga, 'load_kg'));
             if ($carga > $antes['load']) {
-                return ['type' => 'carga', 'value' => $carga, 'previous' => $antes['load']];
+                return ['type' => RecordType::Load, 'value' => $carga, 'previous' => $antes['load']];
             }
 
             $e1rms = array_map(fn ($s) => $s['load_kg'] * (1 + $s['reps'] / 30),
                 array_filter($comCarga, fn ($s) => $s['reps'] >= 1 && $s['reps'] <= 12));
             // margem de 0,05 kg: arredondamento não vira "recorde"
             if ($e1rms && $antes['e1rm'] !== null && max($e1rms) > $antes['e1rm'] + 0.05) {
-                return ['type' => '1rm', 'value' => round(max($e1rms), 1), 'previous' => round($antes['e1rm'], 1)];
+                return ['type' => RecordType::E1rm, 'value' => round(max($e1rms), 1), 'previous' => round($antes['e1rm'], 1)];
             }
         }
 
         if ($semCarga && $antes['bodyweight_reps'] !== null) {
             $reps = max(array_column($semCarga, 'reps'));
             if ($reps > $antes['bodyweight_reps']) {
-                return ['type' => 'reps', 'value' => $reps, 'previous' => $antes['bodyweight_reps']];
+                return ['type' => RecordType::Reps, 'value' => $reps, 'previous' => $antes['bodyweight_reps']];
             }
         }
 

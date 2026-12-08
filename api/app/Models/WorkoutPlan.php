@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\Equipment;
+use App\Enums\Goal;
+use App\Enums\Level;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +16,13 @@ class WorkoutPlan extends Model
     // nunca de um campo que o cliente possa mandar no corpo da requisição.
     protected $fillable = ['title', 'goal', 'level', 'equipment', 'is_active'];
 
-    protected $casts = ['is_active' => 'boolean', 'version' => 'integer'];
+    protected $casts = [
+        'is_active' => 'boolean',
+        'version' => 'integer',
+        'goal' => Goal::class,
+        'level' => Level::class,
+        'equipment' => Equipment::class,
+    ];
 
     // Mesmo padrão da coluna no banco: sem isto, um plano recém-criado sairia
     // com "versao": null na resposta (o default só existe do lado do banco).

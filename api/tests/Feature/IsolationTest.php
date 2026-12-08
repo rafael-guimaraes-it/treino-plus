@@ -29,7 +29,7 @@ class IsolationTest extends TestCase
         $this->actingAs($ana);
 
         $plano = $this->postJson('/api/plans', [
-            'goal' => 'hipertrofia', 'level' => 'iniciante', 'equipment' => 'academia_completa',
+            'goal' => 'hypertrophy', 'level' => 'beginner', 'equipment' => 'full_gym',
             'title' => 'Plano da Ana',
             'days' => [['weekday' => 1, 'name' => 'Dia A', 'focus' => 'Peito', 'exercises' => [
                 ['name' => 'Supino', 'sets' => 3, 'reps' => '8-12', 'rest' => '60s'],
@@ -82,7 +82,7 @@ class IsolationTest extends TestCase
 
         $id = $this->postJson('/api/plans', [
             'user_id' => $ana, // campo "malicioso": deve ser ignorado
-            'goal' => 'forca', 'level' => 'iniciante', 'equipment' => 'halteres', 'title' => 'Do Bruno',
+            'goal' => 'strength', 'level' => 'beginner', 'equipment' => 'dumbbells', 'title' => 'Do Bruno',
             'days' => [['weekday' => 2, 'name' => 'A', 'focus' => 'x', 'exercises' => [
                 ['name' => 'Rosca', 'sets' => 3, 'reps' => '10', 'rest' => '45s'],
             ]]],

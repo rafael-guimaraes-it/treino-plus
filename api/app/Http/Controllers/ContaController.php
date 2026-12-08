@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
+use App\Enums\TrainerStatus;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -47,8 +49,8 @@ class ContaController extends Controller
         // Aceita com espaço, hífen ou minúsculas: "k7pm-3q" = "K7PM3Q".
         $codigo = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $data['code']));
 
-        $personal = User::where('role', User::PERSONAL)
-            ->where('personal_status', User::APROVADO)
+        $personal = User::where('role', Role::Trainer)
+            ->where('personal_status', TrainerStatus::Approved)
             ->where('invite_code', $codigo)
             ->first();
 

@@ -24,7 +24,7 @@ export function Autoria({ plano }: { plano: PlanoSalvo }) {
 // "O personal Carlos está editando este plano agora."
 export function EditandoAgora({ pessoas, noEditor = false }: { pessoas: Pessoa[]; noEditor?: boolean }) {
   if (!pessoas.length) return null
-  const nomes = pessoas.map((p) => (p.role === 'personal' ? `O personal ${p.name}` : p.name)).join(' e ')
+  const nomes = pessoas.map((p) => (p.role === 'trainer' ? `O personal ${p.name}` : p.name)).join(' e ')
 
   return (
     <div className="editando-agora" role="status">

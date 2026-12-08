@@ -10,7 +10,7 @@ export function AlunosPage() {
   const { usuario } = useAuth()
   const [alunos, setAlunos] = useState<AlunoResumo[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
-  const aprovado = usuario?.trainer_status === 'aprovado'
+  const aprovado = usuario?.trainer_status === 'approved'
 
   useEffect(() => {
     if (!aprovado) return // pendente ou recusado: a API não lista alunos
@@ -28,7 +28,7 @@ export function AlunosPage() {
     return (
       <div className="card vazio-card">
         <p>
-          {usuario?.trainer_status === 'recusado'
+          {usuario?.trainer_status === 'rejected'
             ? 'Seu cadastro como personal não foi aprovado.'
             : 'Seu cadastro como personal está em análise. Depois de aprovado, seu código de convite aparece na tela Conta e seus alunos aparecem aqui.'}
         </p>

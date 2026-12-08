@@ -29,19 +29,19 @@ export function ContaPage() {
     <section className="conta-pagina">
       <div className="card">
         <h2>{usuario.name}</h2>
-        <p className="contexto">{usuario.email} · {usuario.role === 'personal' ? 'Personal trainer' : 'Aluno'}</p>
+        <p className="contexto">{usuario.email} · {usuario.role === 'trainer' ? 'Personal trainer' : 'Aluno'}</p>
       </div>
 
-      {usuario.role === 'personal' && usuario.trainer_status !== 'aprovado' ? (
+      {usuario.role === 'trainer' && usuario.trainer_status !== 'approved' ? (
         <div className="card">
-          <h3>{usuario.trainer_status === 'recusado' ? 'Cadastro de personal não aprovado' : 'Cadastro em análise'}</h3>
+          <h3>{usuario.trainer_status === 'rejected' ? 'Cadastro de personal não aprovado' : 'Cadastro em análise'}</h3>
           <p className="contexto">
-            {usuario.trainer_status === 'recusado'
+            {usuario.trainer_status === 'rejected'
               ? 'Seu cadastro como personal não foi aprovado. Você continua usando o app normalmente para os seus treinos.'
               : 'Seu cadastro como personal está aguardando aprovação. Assim que for aprovado, seu código de convite aparece aqui. Enquanto isso, você já pode usar o app para os seus treinos.'}
           </p>
         </div>
-      ) : usuario.role === 'personal' ? (
+      ) : usuario.role === 'trainer' ? (
         <div className="card">
           <h3>Seu código de convite</h3>
           <p className="codigo-convite">{usuario.invite_code}</p>

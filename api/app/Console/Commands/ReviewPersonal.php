@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\Role;
+use App\Enums\TrainerStatus;
 use App\Models\User;
 use Illuminate\Console\Command;
 
@@ -22,7 +24,7 @@ class ReviewPersonal extends Command
     public function handle(): int
     {
         if (! $this->argument('email')) {
-            $pendentes = User::where('role', User::PERSONAL)->where('personal_status', User::PENDENTE)->get();
+            $pendentes = User::where('role', Role::Trainer)->where('personal_status', TrainerStatus::Pending)->get();
 
             if ($pendentes->isEmpty()) {
                 $this->info('Nenhum personal aguardando aprovação.');
@@ -35,7 +37,7 @@ class ReviewPersonal extends Command
             return self::SUCCESS;
         }
 
-        $user = User::where('email', $this->argument('email'))->where('role', User::PERSONAL)->first();
+        $user = User::where('email', $this->argument('email'))->where('role', Role::Trainer)->first();
 
         if (! $user) {
             $this->error('Nenhum personal com esse e-mail.');

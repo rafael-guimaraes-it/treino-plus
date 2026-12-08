@@ -6,9 +6,9 @@ import { mostrarCarga } from './types'
 
 export function textoRecorde(exercicio: string, r: Recorde): string {
   switch (r.type) {
-    case 'carga':
+    case 'load':
       return `🏆 Recorde de carga · ${exercicio}: ${mostrarCarga(r.value)} kg (antes ${mostrarCarga(r.previous)} kg)`
-    case '1rm':
+    case 'e1rm':
       // Mesma carga, mais reps: a carga máxima não mudou, mas a força estimada sim.
       return `🏆 Recorde · ${exercicio}: força estimada de ${mostrarCarga(r.value)} kg (antes ${mostrarCarga(r.previous)} kg)`
     case 'reps':

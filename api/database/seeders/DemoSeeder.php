@@ -2,6 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Equipment;
+use App\Enums\Goal;
+use App\Enums\Level;
+use App\Enums\Role;
 use App\Models\SessionExercise;
 use App\Models\User;
 use App\Models\WorkoutSession;
@@ -61,7 +65,7 @@ class DemoSeeder extends Seeder
                 'name' => 'Carlos Souza',
                 'email' => 'personal@treinoplus.dev',
                 'password' => 'demo12345', // vira hash pelo cast 'hashed' do model
-                'role' => User::PERSONAL,
+                'role' => Role::Trainer,
             ]);
             $personal->approveAsPersonal(); // já aprovado, para a demonstração funcionar de cara
 
@@ -75,9 +79,9 @@ class DemoSeeder extends Seeder
             // Montado pelo personal para o aluno: a tela mostra "montado pelo personal Carlos".
             $plano = $usuario->plans()->make([
                 'title' => 'Hipertrofia ABC — 3x por semana',
-                'goal' => 'hipertrofia',
-                'level' => 'intermediario',
-                'equipment' => 'academia_completa',
+                'goal' => Goal::Hypertrophy,
+                'level' => Level::Intermediate,
+                'equipment' => Equipment::FullGym,
                 'is_active' => true,
             ]);
             $plano->created_by = $personal->id;

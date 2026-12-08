@@ -56,6 +56,8 @@ O *porquê* de cada escolha técnica, agrupado por tema. O [README](../README.md
 - **Carga em `decimal`, não `float`:** 32,5 kg volta 32,5.
 - **API Resources separam o banco do contrato JSON.** Renomear uma coluna não quebra o front: só o Resource muda.
 - **Código e contrato em inglês, produto em português.** Colunas, chaves do JSON, rotas da API e o formato que a IA devolve estão em inglês (o padrão de quem vai ler e integrar o código). O que o usuário lê continua em português: mensagens de validação, o motivo da sugestão de carga, a interface. No começo a API misturava os dois (`goal` na entrada, `titulo` na saída), e isso foi padronizado antes do deploy, enquanto ainda não havia ninguém consumindo a API.
+- **Valores fixos são enums do PHP** (`app/Enums`): objetivo, nível, equipamento, papel, situação do personal, origem da sugestão, tipo de recorde. O model faz o cast, a validação usa `Rule::enum` e o código compara `Role::Trainer` em vez de uma string solta. As opções do formulário (valor + texto em português) saem do próprio enum por `GET /api/options`: antes, front e back tinham cada um a sua lista, e nada impedia as duas de divergirem. Para a IA vai o texto ("Hipertrofia (ganhar massa)"), não o código.
+- **Trocar um valor guardado é migration de dados, com volta.** A tradução dos valores antigos (`hipertrofia` → `hypertrophy`) tem `down()` e um teste que roda os dois sentidos.
 - **Gravações em transação** (tudo ou nada), e o back valida de novo tudo que vem do navegador.
 
 ## Comemorações

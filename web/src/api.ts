@@ -1,6 +1,6 @@
 // Todas as chamadas HTTP num lugar só. Os componentes não sabem URL nem
 // formato de erro do Laravel — só chamam funções. Trocar a API = mexer aqui.
-import type { AlunoResumo, ExercicioSessao, Form, Opiniao, Params, Pessoa, Plano, PlanoEditado, PlanoSalvo, Progresso, Sessao, Usuario } from './types'
+import type { AlunoResumo, ExercicioSessao, Form, Opcoes, Opiniao, Papel, Params, Pessoa, Plano, PlanoEditado, PlanoSalvo, Progresso, Sessao, Usuario } from './types'
 
 // Mesma origem do front: o Vite repassa /api para o Laravel (ver vite.config.ts).
 const API_BASE = '/api'
@@ -76,7 +76,7 @@ export const api = {
   eu: () => request<Usuario>('/me'),
   entrar: (email: string, senha: string) =>
     request<Usuario>('/login', { method: 'POST', body: JSON.stringify({ email, password: senha }) }),
-  cadastrar: (nome: string, email: string, senha: string, confirmacao: string, papel: 'aluno' | 'personal') =>
+  cadastrar: (nome: string, email: string, senha: string, confirmacao: string, papel: Papel) =>
     request<Usuario>('/register', {
       method: 'POST',
       body: JSON.stringify({ name: nome, email, password: senha, password_confirmation: confirmacao, role: papel }),
@@ -112,6 +112,8 @@ export const api = {
   sair: () => request<void>('/logout', { method: 'POST' }),
 
   // ---------- treinos ----------
+  opcoes: () => request<Opcoes>('/options'),
+
   gerarPlano: (form: Form) =>
     request<Plano>('/plan/generate', { method: 'POST', body: JSON.stringify(form) }),
 

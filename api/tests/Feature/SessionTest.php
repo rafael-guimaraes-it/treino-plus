@@ -15,9 +15,9 @@ class SessionTest extends TestCase
     private function criarPlano(): array
     {
         return $this->postJson('/api/plans', [
-            'goal' => 'hipertrofia',
-            'level' => 'iniciante',
-            'equipment' => 'academia_completa',
+            'goal' => 'hypertrophy',
+            'level' => 'beginner',
+            'equipment' => 'full_gym',
             'title' => 'Plano de teste',
             'days' => [[
                 'weekday' => 1,

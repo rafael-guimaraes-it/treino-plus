@@ -20,7 +20,7 @@ class SuggestionTest extends TestCase
         Http::preventStrayRequests();
 
         $this->dayId = $this->postJson('/api/plans', [
-            'goal' => 'hipertrofia', 'level' => 'iniciante', 'equipment' => 'academia_completa',
+            'goal' => 'hypertrophy', 'level' => 'beginner', 'equipment' => 'full_gym',
             'title' => 'Plano',
             'days' => [[
                 'weekday' => 1, 'name' => 'Dia A', 'focus' => 'Peito',
@@ -62,7 +62,7 @@ class SuggestionTest extends TestCase
         $this->postJson("/api/sessions/{$hoje['id']}/suggestions")
             ->assertOk()
             ->assertJsonPath('data.exercises.0.suggestion.load_kg', 32.5)
-            ->assertJsonPath('data.exercises.0.suggestion.source', 'ia')
+            ->assertJsonPath('data.exercises.0.suggestion.source', 'ai')
             ->assertJsonPath('data.exercises.0.suggestion.reason', 'Subida um pouco menor: as reps caíram rápido.');
     }
 
@@ -77,8 +77,8 @@ class SuggestionTest extends TestCase
 
         $this->postJson("/api/sessions/{$hoje['id']}/suggestions")
             ->assertJsonPath('data.exercises.0.suggestion.load_kg', 33)   // regra: 30 + ~10%
-            ->assertJsonPath('data.exercises.0.suggestion.source', 'regra')
-            ->assertJsonPath('data.exercises.1.suggestion.source', 'ia');   // o outro item era válido
+            ->assertJsonPath('data.exercises.0.suggestion.source', 'rule')
+            ->assertJsonPath('data.exercises.1.suggestion.source', 'ai');   // o outro item era válido
     }
 
     public function test_cota_estourada_cai_toda_na_regra(): void
@@ -89,9 +89,9 @@ class SuggestionTest extends TestCase
         $this->postJson("/api/sessions/{$hoje['id']}/suggestions")
             ->assertOk()
             ->assertJsonPath('data.exercises.0.suggestion.load_kg', 33)
-            ->assertJsonPath('data.exercises.0.suggestion.source', 'regra')
+            ->assertJsonPath('data.exercises.0.suggestion.source', 'rule')
             ->assertJsonPath('data.exercises.1.suggestion.load_kg', 10)   // 10×10 em 10-12: mantém
-            ->assertJsonPath('data.exercises.1.suggestion.source', 'regra');
+            ->assertJsonPath('data.exercises.1.suggestion.source', 'rule');
     }
 
     public function test_pedir_de_novo_nao_chama_a_ia_outra_vez(): void
@@ -101,7 +101,7 @@ class SuggestionTest extends TestCase
 
         $this->postJson("/api/sessions/{$hoje['id']}/suggestions")->assertOk();
         $this->postJson("/api/sessions/{$hoje['id']}/suggestions")->assertOk();
-        $this->getJson("/api/sessions/{$hoje['id']}")->assertJsonPath('data.exercises.0.suggestion.source', 'regra');
+        $this->getJson("/api/sessions/{$hoje['id']}")->assertJsonPath('data.exercises.0.suggestion.source', 'rule');
 
         Http::assertSentCount(1); // cota: uma chamada por sessão
 

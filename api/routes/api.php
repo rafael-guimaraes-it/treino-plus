@@ -3,6 +3,7 @@
 use App\Http\Controllers\AlunoController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContaController;
+use App\Http\Controllers\OptionsController;
 use App\Http\Controllers\PlanController;
 use App\Http\Controllers\PresenceController;
 use App\Http\Controllers\ProgressController;
@@ -37,6 +38,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/students/{aluno}/progress', [AlunoController::class, 'progress'])->can('manage', 'aluno');
 
     // Gera com a IA (não grava). Limitado por usuário: a cota do Gemini é uma só.
+    Route::get('/options', [OptionsController::class, 'index']);
+
     Route::post('/plan/generate', [PlanController::class, 'generate'])->middleware('throttle:ia');
 
     // Planos: a listagem e o cadastro já são do usuário logado (escopo no controller).

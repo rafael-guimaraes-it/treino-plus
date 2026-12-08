@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api, quandoPerderSessao } from '../api'
-import type { Usuario } from '../types'
+import type { Papel, Usuario } from '../types'
 
 type Auth = {
   usuario: Usuario | null
   carregando: boolean // ainda conferindo se já existe sessão (ao abrir o app)
   entrar: (email: string, senha: string) => Promise<void>
-  cadastrar: (nome: string, email: string, senha: string, confirmacao: string, papel: 'aluno' | 'personal') => Promise<void>
+  cadastrar: (nome: string, email: string, senha: string, confirmacao: string, papel: Papel) => Promise<void>
   sair: () => Promise<void>
   atualizar: (u: Usuario) => void // depois de vincular personal, trocar código...
 }
@@ -41,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const cadastrar = useCallback(
-    async (nome: string, email: string, senha: string, confirmacao: string, papel: 'aluno' | 'personal') => {
+    async (nome: string, email: string, senha: string, confirmacao: string, papel: Papel) => {
       setUsuario(await api.cadastrar(nome, email, senha, confirmacao, papel))
     },
     [],

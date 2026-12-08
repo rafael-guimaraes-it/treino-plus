@@ -16,9 +16,9 @@ class ActivePlanTest extends TestCase
     private function salvarPlano(string $titulo): int
     {
         return $this->postJson('/api/plans', [
-            'goal' => 'hipertrofia',
-            'level' => 'iniciante',
-            'equipment' => 'academia_completa',
+            'goal' => 'hypertrophy',
+            'level' => 'beginner',
+            'equipment' => 'full_gym',
             'title' => $titulo,
             'days' => [[
                 'weekday' => 1,
@@ -84,9 +84,9 @@ class ActivePlanTest extends TestCase
 
         $this->usuario->plans()->create([
             'title' => 'Intruso',
-            'goal' => 'forca',
-            'level' => 'iniciante',
-            'equipment' => 'halteres',
+            'goal' => 'strength',
+            'level' => 'beginner',
+            'equipment' => 'dumbbells',
             'is_active' => true,
         ]);
     }

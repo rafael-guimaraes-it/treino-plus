@@ -2,7 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Equipment;
+use App\Enums\Goal;
+use App\Enums\Level;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Valida o plano que o front manda para salvar.
@@ -31,9 +35,10 @@ class StorePlanRequest extends FormRequest
     public static function paramRules(): array
     {
         return [
-            'goal' => 'required|string|in:hipertrofia,forca,emagrecimento,condicionamento',
-            'level' => 'required|string|in:iniciante,intermediario,avancado',
-            'equipment' => 'required|string|in:academia_completa,halteres,casa_sem_equipamento',
+            // A lista de valores válidos vem dos enums: é a mesma que o front recebe em /api/options.
+            'goal' => ['required', Rule::enum(Goal::class)],
+            'level' => ['required', Rule::enum(Level::class)],
+            'equipment' => ['required', Rule::enum(Equipment::class)],
         ];
     }
 

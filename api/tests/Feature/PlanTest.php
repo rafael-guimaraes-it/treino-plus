@@ -63,7 +63,7 @@ class PlanTest extends TestCase
 
     private function params(): array
     {
-        return ['goal' => 'hipertrofia', 'level' => 'iniciante', 'equipment' => 'academia_completa'];
+        return ['goal' => 'hypertrophy', 'level' => 'beginner', 'equipment' => 'full_gym'];
     }
 
     private function planoParaSalvar(): array

@@ -32,7 +32,7 @@ class PersonalTest extends TestCase
     private function payload(string $titulo): array
     {
         return [
-            'goal' => 'hipertrofia', 'level' => 'iniciante', 'equipment' => 'academia_completa', 'title' => $titulo,
+            'goal' => 'hypertrophy', 'level' => 'beginner', 'equipment' => 'full_gym', 'title' => $titulo,
             'days' => [['weekday' => 1, 'name' => 'Dia A', 'focus' => 'Peito', 'exercises' => [
                 ['name' => 'Supino', 'sets' => 3, 'reps' => '8-12', 'rest' => '60s'],
             ]]],
@@ -114,7 +114,7 @@ class PersonalTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.created_by.name', 'Ana')        // quem montou não muda
             ->assertJsonPath('data.updated_by.name', 'Carlos')     // quem editou por último
-            ->assertJsonPath('data.updated_by.role', 'personal');
+            ->assertJsonPath('data.updated_by.role', 'trainer');
     }
 
     public function test_personal_monta_um_plano_para_o_aluno(): void

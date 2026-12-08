@@ -22,7 +22,7 @@ class PlanReviewTest extends TestCase
         Http::preventStrayRequests();
 
         $this->plano = $this->postJson('/api/plans', [
-            'goal' => 'hipertrofia', 'level' => 'iniciante', 'equipment' => 'academia_completa',
+            'goal' => 'hypertrophy', 'level' => 'beginner', 'equipment' => 'full_gym',
             'title' => 'Plano',
             'days' => [
                 ['weekday' => 1, 'name' => 'Dia A', 'focus' => 'Peito', 'exercises' => [
@@ -59,14 +59,14 @@ class PlanReviewTest extends TestCase
     public function test_devolve_a_opiniao_da_ia(): void
     {
         $this->fakeIa(['summary' => 'Você dobrou o trabalho de peito no Dia A.', 'notes' => [
-            ['type' => 'redundancia', 'level' => 'atencao', 'message' => 'Supino com halteres repete o supino reto.', 'day' => 'Dia A'],
-            ['type' => 'recuperacao', 'level' => 'atencao', 'message' => 'Peito na segunda e na terça.', 'day' => null],
+            ['type' => 'redundancy', 'level' => 'warning', 'message' => 'Supino com halteres repete o supino reto.', 'day' => 'Dia A'],
+            ['type' => 'recovery', 'level' => 'warning', 'message' => 'Peito na segunda e na terça.', 'day' => null],
         ]]);
 
         $this->postJson("/api/plans/{$this->plano['id']}/review", $this->rascunho())
             ->assertOk()
             ->assertJsonPath('summary', 'Você dobrou o trabalho de peito no Dia A.')
-            ->assertJsonPath('notes.0.type', 'redundancia')
+            ->assertJsonPath('notes.0.type', 'redundancy')
             ->assertJsonPath('notes.1.day', null);
     }
 
@@ -90,15 +90,15 @@ class PlanReviewTest extends TestCase
     {
         $this->fakeIa(['summary' => 'x', 'notes' => [
             ['type' => 'inventado', 'level' => 'urgentissimo', 'message' => 'Válida, mas com tipo e nível fora da lista.'],
-            ['type' => 'volume', 'level' => 'dica'], // sem mensagem: descartada
+            ['type' => 'volume', 'level' => 'tip'], // sem mensagem: descartada
             'texto solto', // nem é objeto: descartado
         ]]);
 
         $this->postJson("/api/plans/{$this->plano['id']}/review", $this->rascunho())
             ->assertOk()
             ->assertJsonCount(1, 'notes')
-            ->assertJsonPath('notes.0.type', 'outro')
-            ->assertJsonPath('notes.0.level', 'dica');
+            ->assertJsonPath('notes.0.type', 'other')
+            ->assertJsonPath('notes.0.level', 'tip');
     }
 
     public function test_nao_grava_nada(): void

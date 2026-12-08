@@ -20,7 +20,7 @@ class AchievementsTest extends TestCase
 
         // Plano de UM dia por semana (segunda): a meta semanal é 1 treino.
         $this->dayId = $this->postJson('/api/plans', [
-            'goal' => 'hipertrofia', 'level' => 'iniciante', 'equipment' => 'academia_completa',
+            'goal' => 'hypertrophy', 'level' => 'beginner', 'equipment' => 'full_gym',
             'title' => 'Plano',
             'days' => [[
                 'weekday' => 1, 'name' => 'Dia A', 'focus' => 'Peito',
@@ -65,7 +65,7 @@ class AchievementsTest extends TestCase
         $r = $this->treinar('2026-11-09', [[32.5, 8], [30, 10]]);
 
         // assertEquals: no JSON, 30.0 chega como 30
-        $this->assertEquals(['type' => 'carga', 'value' => 32.5, 'previous' => 30], $r['supino']['record']);
+        $this->assertEquals(['type' => 'load', 'value' => 32.5, 'previous' => 30], $r['supino']['record']);
     }
 
     public function test_mais_reps_com_a_mesma_carga_e_recorde_de_1rm(): void
@@ -73,7 +73,7 @@ class AchievementsTest extends TestCase
         $this->treinar('2026-11-02', [[30, 8], [30, 8]]);
         $r = $this->treinar('2026-11-09', [[30, 10], [30, 9]]);
 
-        $this->assertSame('1rm', $r['supino']['record']['type']);
+        $this->assertSame('e1rm', $r['supino']['record']['type']);
         $this->assertEquals(40.0, $r['supino']['record']['value']);    // 30 × (1 + 10/30)
         $this->assertEquals(38.0, $r['supino']['record']['previous']); // 30 × (1 + 8/30)
     }

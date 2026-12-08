@@ -13,9 +13,9 @@ class ProgressTest extends TestCase
     private function salvarPlano(string $titulo): array
     {
         return $this->postJson('/api/plans', [
-            'goal' => 'hipertrofia',
-            'level' => 'iniciante',
-            'equipment' => 'academia_completa',
+            'goal' => 'hypertrophy',
+            'level' => 'beginner',
+            'equipment' => 'full_gym',
             'title' => $titulo,
             'days' => [[
                 'weekday' => 1,

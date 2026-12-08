@@ -1,37 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { api } from '../api'
 import { DiaTreino } from '../components/DiaTreino'
-import type { Form, Plano } from '../types'
+import type { Form, Opcao, Opcoes, Plano } from '../types'
 import { DIAS_SEMANA } from '../types'
-
-const OBJETIVOS = [
-  { v: 'hipertrofia', l: 'Hipertrofia (ganhar massa)' },
-  { v: 'forca', l: 'Força' },
-  { v: 'emagrecimento', l: 'Emagrecimento' },
-  { v: 'condicionamento', l: 'Condicionamento' },
-]
-const NIVEIS = [
-  { v: 'iniciante', l: 'Iniciante' },
-  { v: 'intermediario', l: 'Intermediário' },
-  { v: 'avancado', l: 'Avançado' },
-]
-const EQUIPAMENTOS = [
-  { v: 'academia_completa', l: 'Academia completa' },
-  { v: 'halteres', l: 'Só halteres em casa' },
-  { v: 'casa_sem_equipamento', l: 'Casa, sem equipamento' },
-]
 
 // Rascunho no sessionStorage: um F5 na revisão não perde o treino gerado (nem a cota gasta).
 // sessionStorage e não localStorage: some quando a aba fecha, não fica lixo antigo.
-// v2: o formato do plano mudou (contrato em inglês); rascunho antigo é ignorado.
-const CHAVE_RASCUNHO_BASE = 'treino-plus:rascunho:v2'
+// A versão na chave muda quando o formato muda (v3: valores dos enums em inglês); rascunho antigo é ignorado.
+const CHAVE_RASCUNHO_BASE = 'treino-plus:rascunho:v3'
 type Rascunho = { form: Form; plano: Plano | null }
 
 const FORM_INICIAL: Form = {
-  goal: 'hipertrofia',
-  level: 'iniciante',
-  equipment: 'academia_completa',
+  goal: 'hypertrophy',
+  level: 'beginner',
+  equipment: 'full_gym',
   weekdays: [1, 3, 5],
 }
 
@@ -66,6 +49,18 @@ export function NovoTreinoPage() {
   const [gerando, setGerando] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  // As opções (e o texto de cada uma) vêm da API: a lista existe só no back, nos enums.
+  const [opcoes, setOpcoes] = useState<Opcoes | null>(null)
+
+  useEffect(() => {
+    let ativo = true
+    api.opcoes()
+      .then((o) => ativo && setOpcoes(o))
+      .catch((err) => ativo && setErro(err.message))
+    return () => {
+      ativo = false
+    }
+  }, [])
 
   function alternarDia(dia: number) {
     const marcados = form.weekdays.includes(dia)
@@ -144,18 +139,14 @@ export function NovoTreinoPage() {
         <label>
           Objetivo
           <select value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value })}>
-            {OBJETIVOS.map((o) => (
-              <option key={o.v} value={o.v}>{o.l}</option>
-            ))}
+            <ListaOpcoes lista={opcoes?.goals} />
           </select>
         </label>
 
         <label>
           Nível
           <select value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>
-            {NIVEIS.map((o) => (
-              <option key={o.v} value={o.v}>{o.l}</option>
-            ))}
+            <ListaOpcoes lista={opcoes?.levels} />
           </select>
         </label>
 
@@ -165,9 +156,7 @@ export function NovoTreinoPage() {
             value={form.equipment}
             onChange={(e) => setForm({ ...form, equipment: e.target.value })}
           >
-            {EQUIPAMENTOS.map((o) => (
-              <option key={o.v} value={o.v}>{o.l}</option>
-            ))}
+            <ListaOpcoes lista={opcoes?.equipment} />
           </select>
         </label>
 
@@ -188,7 +177,7 @@ export function NovoTreinoPage() {
           </div>
         </fieldset>
 
-        <button type="submit" className="principal" disabled={gerando || form.weekdays.length === 0}>
+        <button type="submit" className="principal" disabled={gerando || !opcoes || form.weekdays.length === 0}>
           {gerando ? 'Gerando…' : 'Gerar treino'}
         </button>
       </form>
@@ -196,4 +185,12 @@ export function NovoTreinoPage() {
       {erro && <div className="card erro">⚠️ {erro}</div>}
     </>
   )
+}
+
+// Enquanto a lista não chega, o select mostra só "Carregando…" (e o botão Gerar fica desligado).
+function ListaOpcoes({ lista }: { lista?: Opcao[] }) {
+  if (!lista) return <option>Carregando…</option>
+  return lista.map((o) => (
+    <option key={o.value} value={o.value}>{o.label}</option>
+  ))
 }

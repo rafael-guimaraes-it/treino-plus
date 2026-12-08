@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\TrainerStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -15,15 +16,15 @@ class PersonalApprovalTest extends TestCase
     {
         return $this->postJson('/api/register', [
             'name' => 'Bia', 'email' => 'bia@x.com', 'password' => 'senha-segura',
-            'password_confirmation' => 'senha-segura', 'role' => 'personal', ...$extra,
+            'password_confirmation' => 'senha-segura', 'role' => 'trainer', ...$extra,
         ]);
     }
 
     public function test_cadastro_de_personal_nasce_pendente_sem_codigo(): void
     {
         $this->cadastrarPersonal()->assertCreated()
-            ->assertJsonPath('role', 'personal')
-            ->assertJsonPath('trainer_status', 'pendente')
+            ->assertJsonPath('role', 'trainer')
+            ->assertJsonPath('trainer_status', 'pending')
             ->assertJsonPath('invite_code', null);
     }
 
@@ -43,7 +44,7 @@ class PersonalApprovalTest extends TestCase
         $this->artisan('treino:personal bia@x.com --aprovar')->assertSuccessful();
 
         $bia->refresh();
-        $this->assertSame(User::APROVADO, $bia->personal_status);
+        $this->assertSame(TrainerStatus::Approved, $bia->personal_status);
         $this->assertNotNull($bia->invite_code);
     }
 
@@ -90,7 +91,7 @@ class PersonalApprovalTest extends TestCase
     {
         // A migration faz isso com os dados antigos; aqui, o equivalente com o model:
         $antigo = User::factory()->personalAprovado()->create();
-        $antigo->forceFill(['personal_status' => User::PENDENTE, 'invite_code' => null])->save();
+        $antigo->forceFill(['personal_status' => TrainerStatus::Pending, 'invite_code' => null])->save();
 
         $this->actingAs($antigo);
         $this->getJson('/api/students')->assertNotFound();

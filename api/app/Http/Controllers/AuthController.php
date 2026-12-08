@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
+use App\Enums\TrainerStatus;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -28,7 +31,7 @@ class AuthController extends Controller
             'email' => 'required|string|email|max:120|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
             // Quem se cadastra como personal fica PENDENTE até alguém aprovar.
-            'role' => 'sometimes|in:aluno,personal',
+            'role' => ['sometimes', Rule::enum(Role::class)],
         ], [
             // Mensagens em português: estas aparecem direto na tela de cadastro.
             'name.required' => 'Informe seu nome.',
@@ -40,18 +43,18 @@ class AuthController extends Controller
             'password.confirmed' => 'As senhas não conferem.',
         ]);
 
-        $personal = ($data['role'] ?? User::ALUNO) === User::PERSONAL;
+        $personal = ($data['role'] ?? null) === Role::Trainer->value;
 
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => $data['password'], // vira hash pelo cast 'hashed' do model
-            'role' => $personal ? User::PERSONAL : User::ALUNO,
+            'role' => $personal ? Role::Trainer : Role::Student,
         ]);
 
         if ($personal) {
             // Sem código de convite até ser aprovado: ninguém consegue se vincular antes disso.
-            $user->forceFill(['personal_status' => User::PENDENTE])->save();
+            $user->forceFill(['personal_status' => TrainerStatus::Pending])->save();
         }
 
         Auth::login($user);

@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Equipment;
+use App\Enums\Goal;
+use App\Enums\Level;
 use App\Exceptions\PlanVersionConflict;
 use App\Http\Requests\ReviewPlanRequest;
 use App\Http\Requests\StorePlanRequest;
@@ -171,14 +174,18 @@ class PlanController extends Controller
     {
         $dias = count($weekdays);
         $nomes = implode(', ', array_map(fn ($d) => self::DIAS_SEMANA[$d], $weekdays));
+        // Para a IA vai o texto ("Hipertrofia (ganhar massa)"), não o código ("hypertrophy").
+        $objetivo = Goal::from($data['goal'])->label();
+        $nivel = Level::from($data['level'])->label();
+        $equipamento = Equipment::from($data['equipment'])->label();
 
         return <<<PROMPT
         Você é um personal trainer experiente. Monte um plano de treino semanal.
 
         Parâmetros do aluno:
-        - Objetivo: {$data['goal']}
-        - Nível: {$data['level']}
-        - Equipamento disponível: {$data['equipment']}
+        - Objetivo: {$objetivo}
+        - Nível: {$nivel}
+        - Equipamento disponível: {$equipamento}
         - Dias de treino, em ordem: {$nomes} ({$dias} dias)
 
         Responda SOMENTE com um JSON válido, exatamente neste formato:

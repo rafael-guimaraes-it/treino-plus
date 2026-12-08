@@ -118,7 +118,7 @@ export function SessaoPage() {
   const total = sessao.exercises.length
   const temHistorico = sessao.exercises.some((e) => e.last_session)
   const jaSugerido = sessao.exercises.some((e) => e.suggestion)
-  const algumaDaIa = sessao.exercises.some((e) => e.suggestion?.source === 'ia')
+  const algumaDaIa = sessao.exercises.some((e) => e.suggestion?.source === 'ai')
 
   return (
     <section className="sessao">
