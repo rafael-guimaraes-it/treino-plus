@@ -4,11 +4,12 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Concerns\LogaUsuario;
 use Tests\TestCase;
 
 class SuggestionTest extends TestCase
 {
-    use RefreshDatabase;
+    use LogaUsuario, RefreshDatabase;
 
     private int $dayId;
 

@@ -4,11 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\WorkoutPlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\LogaUsuario;
 use Tests\TestCase;
 
 class SessionTest extends TestCase
 {
-    use RefreshDatabase;
+    use LogaUsuario, RefreshDatabase;
 
     /** Cria um plano salvo pela própria API e devolve o JSON dele. */
     private function criarPlano(): array

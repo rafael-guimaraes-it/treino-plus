@@ -43,10 +43,10 @@ class SessionController extends Controller
             'date' => 'required|date_format:Y-m-d',
         ]);
 
-        $session = DB::transaction(function () use ($day, $data) {
+        $session = DB::transaction(function () use ($day, $data, $request) {
             $session = WorkoutSession::firstOrCreate(
                 ['plan_day_id' => $day->id, 'date' => $data['date']],
-                ['day_name' => $day->name],
+                ['day_name' => $day->name, 'user_id' => $request->user()->id],
             );
 
             // Só na criação: copia os exercícios do plano para a sessão (snapshot).

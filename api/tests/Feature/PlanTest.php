@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use Tests\Concerns\LogaUsuario;
 use Tests\TestCase;
 
 /**
@@ -21,7 +22,7 @@ use Tests\TestCase;
  */
 class PlanTest extends TestCase
 {
-    use RefreshDatabase;
+    use LogaUsuario, RefreshDatabase;
 
     protected function setUp(): void
     {

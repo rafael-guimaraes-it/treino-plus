@@ -5,11 +5,12 @@ namespace Tests\Feature;
 use App\Models\WorkoutPlan;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\LogaUsuario;
 use Tests\TestCase;
 
 class ActivePlanTest extends TestCase
 {
-    use RefreshDatabase;
+    use LogaUsuario, RefreshDatabase;
 
     private function salvarPlano(string $titulo): int
     {
@@ -80,12 +81,25 @@ class ActivePlanTest extends TestCase
         // Passando por fora do activate(), direto no banco: o índice parcial barra.
         $this->expectException(UniqueConstraintViolationException::class);
 
-        WorkoutPlan::create([
+        $this->usuario->plans()->create([
             'title' => 'Intruso',
             'goal' => 'forca',
             'level' => 'iniciante',
             'equipment' => 'halteres',
             'is_active' => true,
         ]);
+    }
+
+    public function test_cada_usuario_tem_o_proprio_plano_ativo(): void
+    {
+        $this->salvarPlano('Meu');
+
+        // Outra pessoa salva o primeiro plano dela: também vira ativo, sem mexer no meu.
+        $outra = \App\Models\User::factory()->create();
+        $this->actingAs($outra);
+        $this->salvarPlano('Dela');
+
+        $this->assertSame(2, WorkoutPlan::where('is_active', true)->count());
+        $this->assertTrue($this->usuario->plans()->first()->is_active);
     }
 }

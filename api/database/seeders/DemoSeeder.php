@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\SessionExercise;
-use App\Models\WorkoutPlan;
+use App\Models\User;
 use App\Models\WorkoutSession;
 use App\Services\ProgressionRule;
 use Illuminate\Database\Seeder;
@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Dados de demonstração: um plano ABC e ~8 semanas de treinos com progressão realista.
+ *
+ * Entra com: demo@treinoplus.dev / demo12345
  *
  * Feito para um banco NOVO (deploy de demonstração, prints do README):
  *   php artisan migrate:fresh --seeder=DemoSeeder
@@ -53,12 +55,18 @@ class DemoSeeder extends Seeder
         $regra = new ProgressionRule;
 
         DB::transaction(function () use ($regra) {
-            $plano = WorkoutPlan::create([
+            $usuario = User::create([
+                'name' => 'Aluno Demo',
+                'email' => 'demo@treinoplus.dev',
+                'password' => 'demo12345', // vira hash pelo cast 'hashed' do model
+            ]);
+
+            $plano = $usuario->plans()->create([
                 'title' => 'Hipertrofia ABC — 3x por semana',
                 'goal' => 'hipertrofia',
                 'level' => 'intermediario',
                 'equipment' => 'academia_completa',
-                'is_active' => ! WorkoutPlan::where('is_active', true)->exists(),
+                'is_active' => true,
             ]);
 
             $hoje = Carbon::today();
@@ -89,6 +97,7 @@ class DemoSeeder extends Seeder
 
                     $sessao = WorkoutSession::create([
                         'plan_day_id' => $dia->id, 'day_name' => $nomeDia, 'date' => $data->toDateString(),
+                        'user_id' => $usuario->id,
                     ]);
 
                     foreach ($doPlano as $i => $exPlano) {

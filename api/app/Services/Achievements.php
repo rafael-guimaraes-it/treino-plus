@@ -185,6 +185,7 @@ class Achievements
 
         // Treino que conta = sessão com pelo menos um exercício feito ou uma série registrada.
         $datas = DB::table('workout_sessions as ws')
+            ->where('ws.user_id', $session->user_id) // só os treinos DESTE usuário
             ->where('ws.date', '<=', $session->date)
             ->whereExists(fn ($q) => $q->from('session_exercises as se')
                 ->whereColumn('se.workout_session_id', 'ws.id')

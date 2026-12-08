@@ -795,6 +795,52 @@
   font-weight: 600;
 }
 
+/* Conta: entrar, cadastrar, sair */
+.conta {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: #9aa0ad;
+}
+.conta .link-botao {
+  margin: 0;
+  padding: 0;
+  font-size: 0.85rem;
+}
+.form-conta {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.form-conta h2 {
+  margin: 0;
+  color: #5eead4;
+}
+.form-conta label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: #c3c8d2;
+}
+.form-conta input {
+  background: #0f1115;
+  color: #e7e9ee;
+  border: 1px solid #333a47;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 1rem;
+}
+.form-conta input[aria-invalid='true'] {
+  border-color: #b91c1c;
+}
+.erro-campo {
+  margin: 0;
+  color: #fca5a5;
+  font-size: 0.85rem;
+}
+
 @media (max-width: 560px) {
   .form {
     grid-template-columns: 1fr;

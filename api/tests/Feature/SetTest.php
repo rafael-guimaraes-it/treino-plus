@@ -3,11 +3,12 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\LogaUsuario;
 use Tests\TestCase;
 
 class SetTest extends TestCase
 {
-    use RefreshDatabase;
+    use LogaUsuario, RefreshDatabase;
 
     private int $dayId;
 

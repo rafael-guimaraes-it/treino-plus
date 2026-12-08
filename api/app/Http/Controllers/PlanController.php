@@ -69,9 +69,10 @@ class PlanController extends Controller
     }
 
     /** Lista os planos salvos (sem exercícios, só o resumo). */
-    public function index()
+    public function index(Request $request)
     {
-        $plans = WorkoutPlan::with('days')->latest()->get();
+        // Só os planos de quem está logado: o escopo é a própria relação.
+        $plans = $request->user()->plans()->with('days')->latest()->get();
 
         return WorkoutPlanResource::collection($plans);
     }
@@ -81,15 +82,16 @@ class PlanController extends Controller
     {
         $data = $request->validated();
 
-        $plan = DB::transaction(function () use ($data) {
-            $plan = WorkoutPlan::create([
+        $plan = DB::transaction(function () use ($data, $request) {
+            // Criado pela relação: o dono é o usuário logado, nunca um campo do corpo da requisição.
+            $plan = $request->user()->plans()->create([
                 'title' => $data['titulo'],
                 'goal' => $data['goal'],
                 'level' => $data['level'],
                 'equipment' => $data['equipment'],
                 // Vira ativo só se não houver outro: o 1º plano salvo já aparece em "Hoje",
                 // mas salvar um plano de teste não "rouba" o lugar do plano em uso.
-                'is_active' => ! WorkoutPlan::where('is_active', true)->exists(),
+                'is_active' => ! $request->user()->plans()->where('is_active', true)->exists(),
             ]);
 
             foreach ($data['dias'] as $i => $dia) {

@@ -1,3 +1,9 @@
+export type Usuario = {
+  id: number
+  nome: string
+  email: string
+}
+
 // Tipos compartilhados — espelham o contrato JSON da API (WorkoutPlanResource no Laravel).
 
 export type Exercicio = {

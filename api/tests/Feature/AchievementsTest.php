@@ -5,11 +5,12 @@ namespace Tests\Feature;
 use App\Models\WorkoutSession;
 use App\Services\Achievements;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\LogaUsuario;
 use Tests\TestCase;
 
 class AchievementsTest extends TestCase
 {
-    use RefreshDatabase;
+    use LogaUsuario, RefreshDatabase;
 
     private int $dayId;
 

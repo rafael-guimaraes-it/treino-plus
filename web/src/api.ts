@@ -1,29 +1,84 @@
 // Todas as chamadas HTTP num lugar só. Os componentes não sabem URL nem
 // formato de erro do Laravel — só chamam funções. Trocar a API = mexer aqui.
-import type { ExercicioSessao, Form, Params, Plano, PlanoSalvo, Progresso, Sessao } from './types'
+import type { ExercicioSessao, Form, Params, Plano, PlanoSalvo, Progresso, Sessao, Usuario } from './types'
 
-// Porta 8001: a 8000 é do sistema da clínica. Depois dá pra mover pra um .env do Vite.
-const API_BASE = 'http://localhost:8001/api'
+// Mesma origem do front: o Vite repassa /api para o Laravel (ver vite.config.ts).
+const API_BASE = '/api'
+
+// Erro da API com os erros por campo da validação do Laravel (422), para a tela
+// mostrar cada mensagem embaixo do campo certo.
+export class ErroApi extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public campos: Record<string, string[]> = {},
+  ) {
+    super(message)
+  }
+}
+
+// Quem quiser saber que a sessão caiu (401) se registra aqui: o AuthProvider
+// usa isso para voltar para a tela de login de qualquer lugar do app.
+let aoPerderSessao: (() => void) | null = null
+export const quandoPerderSessao = (fn: (() => void) | null) => {
+  aoPerderSessao = fn
+}
+
+// Token CSRF que o Laravel deixa no cookie XSRF-TOKEN. A proteção principal é o
+// cabeçalho Sec-Fetch-Site, que o navegador manda sozinho; este é o reforço
+// para navegadores antigos que não mandam.
+function tokenXsrf(): string | undefined {
+  const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)
+  return m ? decodeURIComponent(m[1]) : undefined
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const xsrf = tokenXsrf()
   const resp = await fetch(`${API_BASE}${path}`, {
     ...init,
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    credentials: 'same-origin', // manda o cookie de sessão
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...(xsrf ? { 'X-XSRF-TOKEN': xsrf } : {}),
+    },
   })
 
   if (resp.status === 204) return undefined as T // DELETE não tem corpo
 
-  const data = await resp.json()
+  if (resp.status === 401 && path !== '/me') aoPerderSessao?.()
+
+  const data = await resp.json().catch(() => ({}))
 
   if (!resp.ok) {
-    // "error" vem dos nossos 502; "message" vem da validação do Laravel (422).
-    throw new Error(data.error ?? data.message ?? 'Erro inesperado.')
+    // "error" vem dos nossos 502; "message" e "errors", da validação do Laravel (422).
+    const campos = (data.errors ?? {}) as Record<string, string[]>
+    const primeiro = Object.values(campos)[0]?.[0]
+    const mensagem =
+      resp.status === 429
+        ? 'Muitas tentativas. Espere um minuto e tente de novo.'
+        : resp.status === 404
+          ? 'Não encontrado.' // também para o que é de outro usuário: a API não diz se existe
+          : (data.error ?? primeiro ?? data.message ?? 'Erro inesperado.')
+    throw new ErroApi(mensagem, resp.status, campos)
   }
 
   return data as T
 }
 
 export const api = {
+  // ---------- conta ----------
+  eu: () => request<Usuario>('/me'),
+  entrar: (email: string, senha: string) =>
+    request<Usuario>('/login', { method: 'POST', body: JSON.stringify({ email, password: senha }) }),
+  cadastrar: (nome: string, email: string, senha: string, confirmacao: string) =>
+    request<Usuario>('/register', {
+      method: 'POST',
+      body: JSON.stringify({ name: nome, email, password: senha, password_confirmation: confirmacao }),
+    }),
+  sair: () => request<void>('/logout', { method: 'POST' }),
+
+  // ---------- treinos ----------
   gerarPlano: (form: Form) =>
     request<Plano>('/plan/generate', { method: 'POST', body: JSON.stringify(form) }),
 

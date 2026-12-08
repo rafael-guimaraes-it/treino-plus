@@ -2,7 +2,7 @@
 
 App full-stack de treino de academia com **IA**: gera o plano semanal a partir do seu objetivo, registra cada série no celular durante o treino, mostra a evolução de cada exercício e **sugere a carga do próximo treino** a partir do seu histórico.
 
-> Projeto pessoal de portfólio · React + TypeScript · Laravel 12 · Google Gemini
+> Projeto pessoal de portfólio · React + TypeScript · Laravel 13 · Google Gemini
 
 <table>
   <tr>
@@ -30,6 +30,7 @@ App full-stack de treino de academia com **IA**: gera o plano semanal a partir d
 - **Comemora o que é de verdade.** Recorde pessoal na hora em que acontece, "pronto pra subir" quando você bate o topo da faixa, resumo ao concluir o treino e sequência de semanas cumprindo o plano.
 - **Progresso.** Gráfico por exercício: carga máxima, 1RM estimado, volume ou reps.
 - **Vários planos**, com um "plano em uso".
+- **Contas de usuário.** Cada pessoa vê só os próprios planos e treinos.
 
 ## 🔎 Destaques técnicos
 
@@ -37,15 +38,16 @@ App full-stack de treino de academia com **IA**: gera o plano semanal a partir d
 2. **Toda saída da IA é validada.** `responseMimeType: application/json` garante JSON, não o formato certo, então o plano gerado passa pela mesma validação que um plano vindo do navegador.
 3. **Regras de negócio garantidas pelo banco.** Um único plano ativo (índice único *parcial*), uma série por número (`PUT` idempotente), uma sessão por dia e data.
 4. **Histórico que não se perde.** A sessão guarda um *snapshot* do exercício e a ligação com o plano é `nullOnDelete`: excluir o plano não apaga o que foi treinado.
-5. **Sem N+1.** Histórico, recordes e progresso vêm em consultas agregadas. A tela do treino faz o mesmo número de consultas com 2 ou com 8 exercícios (medido).
-6. **68 testes** de feature e de unidade, incluindo a IA simulada com `Http::fake()` (respostas fora do formato, salto absurdo de carga, cota estourada), sem gastar cota.
+5. **Isolamento entre usuários testado rota por rota.** Um usuário que troca o id na URL (falha clássica chamada IDOR) recebe 404 em todas as rotas, e o teste confere que nada mudou no banco.
+6. **Sem N+1.** Histórico, recordes e progresso vêm em consultas agregadas. A tela do treino faz o mesmo número de consultas com 2 ou com 8 exercícios (medido).
+7. **78 testes** de feature e de unidade, incluindo a IA simulada com `Http::fake()` (respostas fora do formato, salto absurdo de carga, cota estourada), sem gastar cota.
 
 ---
 
 ## 🧱 Stack
 
 **Frontend:** React 19 · TypeScript · Vite · React Router
-**Backend:** Laravel 12 · PHP 8.3
+**Backend:** Laravel 13 · PHP 8.3
 **Banco:** SQLite
 **IA:** Google Gemini (API Generative Language)
 
@@ -54,7 +56,7 @@ App full-stack de treino de academia com **IA**: gera o plano semanal a partir d
 ## 🏗️ Arquitetura
 
 ```
-React  ──HTTP/JSON──▶  Laravel (controllers → serviços)  ──▶  SQLite
+React  ──/api (mesma origem, cookie de sessão)──▶  Laravel (rotas com policies → controllers → serviços)  ──▶  SQLite
                               │
                               └── GeminiService ──▶ Google Gemini
                                   (só o backend fala com a IA: a chave nunca vai pro navegador)
@@ -84,6 +86,8 @@ Serviços (`api/app/Services`):
 
 | Método | Rota | O que faz |
 |---|---|---|
+| POST | `/api/register` · `/api/login` · `/api/logout` | Conta (sessão com cookie) |
+| GET | `/api/me` | Quem está logado |
 | POST | `/api/plan/generate` | Gera um plano com a IA (não grava) |
 | GET | `/api/plans` | Lista os planos salvos |
 | POST | `/api/plans` | Salva um plano |
@@ -105,6 +109,7 @@ Serviços (`api/app/Services`):
 
 | Rota | Tela |
 |---|---|
+| `/entrar` · `/cadastro` | Login e cadastro (as únicas telas sem login) |
 | `/` | Hoje: o treino do dia do plano em uso |
 | `/treinos` | Meus treinos |
 | `/treinos/novo` | Formulário → revisão → salvar |
@@ -117,6 +122,16 @@ Serviços (`api/app/Services`):
 ---
 
 ## 🧠 Decisões de projeto
+
+### Login e segurança
+- **Sessão com cookie `httpOnly`, não token no `localStorage`.** O JavaScript da página não consegue ler o cookie, então um script injetado não rouba a sessão. É a autenticação nativa do Laravel, sem pacote extra (o modo SPA do Sanctum faz o mesmo, e os tokens dele não seriam usados).
+- **Front e API na mesma origem.** No desenvolvimento, o Vite repassa `/api` para o Laravel (proxy); no deploy, o mesmo domínio serve os dois. O cookie vai sozinho e não há CORS para configurar.
+- **CSRF:** o Laravel 13 confere o cabeçalho `Sec-Fetch-Site`, que o navegador envia e outro site não consegue forjar, e, de reserva, o token `XSRF-TOKEN`. Um POST de outro site sem token é recusado (419).
+- **Quem pode o quê fica nas rotas.** Cada rota que recebe um id declara a permissão (`->can('update', 'session')`), conferida pelas *policies*. `routes/api.php` é o mapa completo do acesso.
+- **Sem permissão, a resposta é 404, não 403.** Um 403 confirmaria que o plano 6 existe e é de outra pessoa.
+- **O dono vem da sessão, nunca do corpo da requisição.** `user_id` não é *fillable*: o plano é criado por `$user->plans()->create()`. Mandar `user_id` no JSON não tem efeito (há teste para isso).
+- **Limite de tentativas:** 5 logins por minuto por e-mail+IP; 20 chamadas à IA por hora por usuário, porque a cota do Gemini é uma só para todos.
+- **Mesma mensagem para e-mail inexistente e senha errada:** a tela de login não revela quais e-mails têm conta.
 
 ### IA
 - **A chamada à IA passa pelo backend, nunca pelo frontend.** A chave fica no `.env` do Laravel; se o React chamasse o Gemini, ela ficaria exposta no navegador.
@@ -147,7 +162,6 @@ Serviços (`api/app/Services`):
 - **Gráfico em SVG feito à mão.** É uma linha só, e uma biblioteca de ~100 kB não se paga. O eixo X segue o tempo real, o tooltip pega o ponto mais próximo e há uma tabela como alternativa acessível.
 
 ### Limitações conhecidas
-- **Sem autenticação ainda.** Todos os planos são visíveis para qualquer usuário da instância. Login está planejado antes do deploy.
 - **O índice único parcial é do SQLite/PostgreSQL;** o MySQL não tem índice parcial.
 - **O histórico acompanha o exercício do plano.** Trocar de plano recomeça o histórico, mesmo com exercício de nome igual.
 
@@ -185,15 +199,26 @@ npm install
 npm run dev
 ```
 
-Acesse o endereço que o Vite mostrar (ex.: `http://localhost:5173`).
+Acesse o endereço que o Vite mostrar (ex.: `http://localhost:5173`) e crie uma conta. Use sempre o endereço do Vite: é ele que repassa `/api` para o Laravel (os dois servidores precisam estar rodando).
+
+> Tinha dados de antes do login? Depois de criar sua conta, passe-os para ela:
+> `php artisan treino:assumir-dados seu@email.com`
 
 ### Dados de demonstração (opcional)
-Um plano ABC com ~8 semanas de treinos, em que a progressão de carga é gerada pela própria regra do app:
+Um usuário com um plano ABC e ~8 semanas de treinos, em que a progressão de carga é gerada pela própria regra do app. Entre com **demo@treinoplus.dev** / **demo12345**:
 ```bash
 cd api
 php artisan migrate:fresh --seeder=DemoSeeder
 ```
 > ⚠️ `migrate:fresh` **apaga o banco** antes de popular. Use num banco novo, não no que tem os seus treinos.
+
+---
+
+## 🗺️ Próximos passos
+
+- **Editor de plano**, com a IA opinando sobre a edição (grupo muscular sobrecarregado, exercício que repete o trabalho de outro). A opinião é consultiva e pedida sob demanda.
+- **Personal trainer:** o aluno se vincula por código de convite; o personal vê o progresso e edita o plano dos alunos dele.
+- **Deploy** (PostgreSQL, por causa do índice parcial).
 
 ---
 

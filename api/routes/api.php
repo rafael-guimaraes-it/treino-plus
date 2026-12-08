@@ -1,31 +1,53 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PlanController;
 use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
-// Gera com a IA (não grava).
-Route::post('/plan/generate', [PlanController::class, 'generate']);
+/*
+| Autorização: cada rota que recebe um id diz QUEM pode usá-la (->can(...)),
+| conferido pelas policies em app/Policies. Este arquivo é o mapa completo de
+| "quem pode o quê" da API. Sem permissão, a resposta é 404 (não revela se o id existe).
+*/
 
-// CRUD dos planos salvos: GET /plans, POST /plans, GET /plans/{plan}, DELETE /plans/{plan}
-Route::apiResource('plans', PlanController::class)->only(['index', 'store', 'show', 'destroy']);
-Route::post('/plans/{plan}/activate', [PlanController::class, 'activate']);
+// ---------- públicas ----------
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:login');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
-// Sessões de treino (o treino de um dia do plano, numa data).
-Route::post('/plan-days/{day}/sessions', [SessionController::class, 'start']);
-Route::get('/sessions/{session}', [SessionController::class, 'show']);
-Route::patch('/sessions/{session}/exercises/{exercise}', [SessionController::class, 'updateExercise'])
-    ->scopeBindings();
+// ---------- exigem login ----------
+Route::middleware('auth')->group(function () {
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout']);
 
-// Sugestão de carga para os exercícios da sessão (regra + IA, uma vez por sessão).
-Route::post('/sessions/{session}/suggestions', [SessionController::class, 'suggest']);
+    // Gera com a IA (não grava). Limitado por usuário: a cota do Gemini é uma só.
+    Route::post('/plan/generate', [PlanController::class, 'generate'])->middleware('throttle:ia');
 
-// Séries de um exercício da sessão. {number} = número da série (1, 2, 3...).
-Route::put('/sessions/{session}/exercises/{exercise}/sets/{number}', [SessionController::class, 'saveSet'])
-    ->scopeBindings()->whereNumber('number');
-Route::delete('/sessions/{session}/exercises/{exercise}/sets/{number}', [SessionController::class, 'deleteSet'])
-    ->scopeBindings()->whereNumber('number');
+    // Planos: a listagem e o cadastro já são do usuário logado (escopo no controller).
+    Route::get('/plans', [PlanController::class, 'index']);
+    Route::post('/plans', [PlanController::class, 'store']);
+    Route::get('/plans/{plan}', [PlanController::class, 'show'])->can('view', 'plan');
+    Route::delete('/plans/{plan}', [PlanController::class, 'destroy'])->can('delete', 'plan');
+    Route::post('/plans/{plan}/activate', [PlanController::class, 'activate'])->can('update', 'plan');
 
-// Evolução dos exercícios do plano em uso.
-Route::get('/progress', [ProgressController::class, 'index']);
+    // Sessões de treino (o treino de um dia do plano, numa data).
+    Route::post('/plan-days/{day}/sessions', [SessionController::class, 'start'])->can('view', 'day');
+    Route::get('/sessions/{session}', [SessionController::class, 'show'])->can('view', 'session');
+    Route::patch('/sessions/{session}/exercises/{exercise}', [SessionController::class, 'updateExercise'])
+        ->scopeBindings()->can('update', 'session');
+
+    // Sugestão de carga (regra + IA, uma vez por sessão).
+    Route::post('/sessions/{session}/suggestions', [SessionController::class, 'suggest'])
+        ->can('update', 'session')->middleware('throttle:ia');
+
+    // Séries de um exercício da sessão. {number} = número da série (1, 2, 3...).
+    // scopeBindings: o exercício precisa ser DESTA sessão; can: a sessão precisa ser SUA.
+    Route::put('/sessions/{session}/exercises/{exercise}/sets/{number}', [SessionController::class, 'saveSet'])
+        ->scopeBindings()->whereNumber('number')->can('update', 'session');
+    Route::delete('/sessions/{session}/exercises/{exercise}/sets/{number}', [SessionController::class, 'deleteSet'])
+        ->scopeBindings()->whereNumber('number')->can('update', 'session');
+
+    // Evolução dos exercícios do plano em uso.
+    Route::get('/progress', [ProgressController::class, 'index']);
+});
