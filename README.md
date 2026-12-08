@@ -6,6 +6,8 @@ App full-stack de treino de academia com **IA**: gera o plano semanal a partir d
 
 > Projeto pessoal de portfólio · React + TypeScript · Laravel 13 · Google Gemini · 125 testes
 
+![Demonstração do Treino+: modo treino com sugestão de carga da IA, recorde na hora e resumo do treino concluído](docs/treino-plus-demo.gif)
+
 <table>
   <tr>
     <td align="center" valign="top"><img src="docs/1-hoje.png" width="250" alt="Tela Hoje: o treino do dia com o botão Treinar agora"><br><sub><b>Hoje</b>: o treino do dia a um toque</sub></td>
