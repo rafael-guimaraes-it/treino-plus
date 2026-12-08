@@ -74,7 +74,7 @@ class DemoSeeder extends Seeder
                 'email' => 'demo@treinoplus.dev',
                 'password' => 'demo12345',
             ]);
-            $usuario->forceFill(['personal_id' => $personal->id])->save();
+            $usuario->forceFill(['trainer_id' => $personal->id])->save();
 
             // Montado pelo personal para o aluno: a tela mostra "montado pelo personal Carlos".
             $plano = $usuario->plans()->make([

@@ -31,7 +31,7 @@ class ContaController extends Controller
     {
         $personal = $this->personalDoCodigo($request);
 
-        $request->user()->forceFill(['personal_id' => $personal->id])->save();
+        $request->user()->forceFill(['trainer_id' => $personal->id])->save();
 
         return (new UserResource($request->user()->refresh()))->response();
     }
@@ -51,7 +51,7 @@ class ContaController extends Controller
         $codigo = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $data['code']));
 
         $personal = User::where('role', Role::Trainer)
-            ->where('personal_status', TrainerStatus::Approved)
+            ->where('trainer_status', TrainerStatus::Approved)
             ->where('invite_code', $codigo)
             ->first();
 
@@ -65,7 +65,7 @@ class ContaController extends Controller
     /** Aluno se desvincula: o personal deixa de ver os dados dele na hora. */
     public function desvincularPersonal(Request $request): JsonResponse
     {
-        $request->user()->forceFill(['personal_id' => null])->save();
+        $request->user()->forceFill(['trainer_id' => null])->save();
 
         return (new UserResource($request->user()->refresh()))->response();
     }

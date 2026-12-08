@@ -40,8 +40,8 @@ class UserFactory extends Factory
     {
         return $this->state(fn () => [
             'role' => Role::Trainer,
-            'personal_status' => TrainerStatus::Approved,
-            'personal_reviewed_at' => now(),
+            'trainer_status' => TrainerStatus::Approved,
+            'trainer_reviewed_at' => now(),
         ])->afterCreating(fn (User $u) => $u->regenerateInviteCode());
     }
 
@@ -50,7 +50,7 @@ class UserFactory extends Factory
     {
         return $this->state(fn () => [
             'role' => Role::Trainer,
-            'personal_status' => TrainerStatus::Pending,
+            'trainer_status' => TrainerStatus::Pending,
         ]);
     }
 

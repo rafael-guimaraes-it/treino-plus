@@ -19,9 +19,15 @@ class TranslateValuesMigrationTest extends TestCase
 
     public function test_migration_traduz_os_valores_ja_gravados_e_o_down_desfaz(): void
     {
-        $migration = require database_path('migrations/2026_12_08_000007_translate_stored_values_to_english.php');
+        $arquivo = '2026_12_08_000007_translate_stored_values_to_english.php';
+        $migration = require database_path("migrations/{$arquivo}");
 
-        // Dados como estavam antes da migration (já rodada pelo RefreshDatabase).
+        // Volta o banco para logo depois desta migration: as que vieram depois
+        // (ex.: a que renomeou personal_status) não existiam quando ela rodou.
+        $depois = collect(glob(database_path('migrations/*.php')))->filter(fn ($f) => basename($f) > $arquivo)->count();
+        $this->artisan('migrate:rollback', ['--step' => $depois]);
+
+        // Dados como estavam antes desta migration.
         $aluno = User::factory()->create();
         $personal = User::factory()->create();
         DB::table('users')->where('id', $aluno->id)->update(['role' => 'aluno']);

@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-// role é fillable (vem do cadastro, validado). personal_id e invite_code NÃO:
+// role é fillable (vem do cadastro, validado). trainer_id e invite_code NÃO:
 // só mudam pelos métodos abaixo, nunca por um campo enviado pelo cliente.
 #[Fillable(['name', 'email', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
@@ -32,13 +32,13 @@ class User extends Authenticatable
     /** O personal deste aluno (null se não tem). */
     public function personal(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'personal_id');
+        return $this->belongsTo(User::class, 'trainer_id');
     }
 
     /** Os alunos deste personal. */
     public function alunos(): HasMany
     {
-        return $this->hasMany(User::class, 'personal_id');
+        return $this->hasMany(User::class, 'trainer_id');
     }
 
     public function isPersonal(): bool
@@ -49,7 +49,7 @@ class User extends Authenticatable
     /** Personal aprovado: o único que tem código de convite e acesso a alunos. */
     public function isApprovedPersonal(): bool
     {
-        return $this->isPersonal() && $this->personal_status === TrainerStatus::Approved;
+        return $this->isPersonal() && $this->trainer_status === TrainerStatus::Approved;
     }
 
     /**
@@ -59,13 +59,13 @@ class User extends Authenticatable
      */
     public function isPersonalOf(User $aluno): bool
     {
-        return $this->isApprovedPersonal() && $aluno->personal_id === $this->id;
+        return $this->isApprovedPersonal() && $aluno->trainer_id === $this->id;
     }
 
     /** Aprova o personal (hoje pelo comando treino:personal; depois, pela tela de admin). */
     public function approveAsPersonal(): void
     {
-        $this->forceFill(['personal_status' => TrainerStatus::Approved, 'personal_reviewed_at' => now()])->save();
+        $this->forceFill(['trainer_status' => TrainerStatus::Approved, 'trainer_reviewed_at' => now()])->save();
 
         if (! $this->invite_code) {
             $this->regenerateInviteCode(); // o código só existe depois de aprovado
@@ -76,8 +76,8 @@ class User extends Authenticatable
     public function rejectAsPersonal(): void
     {
         $this->forceFill([
-            'personal_status' => TrainerStatus::Rejected,
-            'personal_reviewed_at' => now(),
+            'trainer_status' => TrainerStatus::Rejected,
+            'trainer_reviewed_at' => now(),
             'invite_code' => null,
         ])->save();
     }
@@ -117,7 +117,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => Role::class,
-            'personal_status' => TrainerStatus::class,
+            'trainer_status' => TrainerStatus::class,
         ];
     }
 }

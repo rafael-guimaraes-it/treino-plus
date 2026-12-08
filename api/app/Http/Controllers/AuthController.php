@@ -55,7 +55,7 @@ class AuthController extends Controller
 
         if ($personal) {
             // Sem código de convite até ser aprovado: ninguém consegue se vincular antes disso.
-            $user->forceFill(['personal_status' => TrainerStatus::Pending])->save();
+            $user->forceFill(['trainer_status' => TrainerStatus::Pending])->save();
         }
 
         Auth::login($user);

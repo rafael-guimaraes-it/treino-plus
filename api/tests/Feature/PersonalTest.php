@@ -86,7 +86,7 @@ class PersonalTest extends TestCase
         $this->actingAs(User::factory()->create());
         $this->postJson('/api/me/trainer', ['code' => $antigo])->assertStatus(422);
 
-        $this->assertSame($this->personal->id, $this->aluno->fresh()->personal_id); // Ana continua
+        $this->assertSame($this->personal->id, $this->aluno->fresh()->trainer_id); // Ana continua
     }
 
     // ---------- o que o personal pode ----------
@@ -181,7 +181,7 @@ class PersonalTest extends TestCase
 
     public function test_aluno_nao_acessa_telas_de_personal(): void
     {
-        $outroAluno = User::factory()->create(['personal_id' => $this->personal->id]);
+        $outroAluno = User::factory()->create(['trainer_id' => $this->personal->id]);
 
         $this->getJson('/api/students')->assertNotFound();
         $this->getJson("/api/students/{$outroAluno->id}")->assertNotFound();

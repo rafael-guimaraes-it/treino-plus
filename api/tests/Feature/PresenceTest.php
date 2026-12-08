@@ -21,7 +21,7 @@ class PresenceTest extends TestCase
         parent::setUp();
 
         $this->personal = User::factory()->personalAprovado()->create(['name' => 'Carlos']);
-        $this->aluno = User::factory()->create(['name' => 'Ana', 'personal_id' => $this->personal->id]);
+        $this->aluno = User::factory()->create(['name' => 'Ana', 'trainer_id' => $this->personal->id]);
 
         $this->actingAs($this->aluno);
         $this->plano = $this->postJson('/api/plans', [

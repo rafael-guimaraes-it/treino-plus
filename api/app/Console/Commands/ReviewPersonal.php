@@ -24,7 +24,7 @@ class ReviewPersonal extends Command
     public function handle(): int
     {
         if (! $this->argument('email')) {
-            $pendentes = User::where('role', Role::Trainer)->where('personal_status', TrainerStatus::Pending)->get();
+            $pendentes = User::where('role', Role::Trainer)->where('trainer_status', TrainerStatus::Pending)->get();
 
             if ($pendentes->isEmpty()) {
                 $this->info('Nenhum personal aguardando aprovação.');

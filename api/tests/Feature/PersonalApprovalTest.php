@@ -44,7 +44,7 @@ class PersonalApprovalTest extends TestCase
         $this->artisan('treino:personal bia@x.com --aprovar')->assertSuccessful();
 
         $bia->refresh();
-        $this->assertSame(TrainerStatus::Approved, $bia->personal_status);
+        $this->assertSame(TrainerStatus::Approved, $bia->trainer_status);
         $this->assertNotNull($bia->invite_code);
     }
 
@@ -58,17 +58,17 @@ class PersonalApprovalTest extends TestCase
         $this->postJson('/api/me/trainer/preview', ['code' => $carlos->invite_code])
             ->assertOk()
             ->assertExactJson(['data' => ['name' => 'Carlos']]); // só o nome: nem e-mail nem outros dados
-        $this->assertNull($aluno->fresh()->personal_id);
+        $this->assertNull($aluno->fresh()->trainer_id);
 
         // Passo 2: confirma.
         $this->postJson('/api/me/trainer', ['code' => $carlos->invite_code])->assertOk();
-        $this->assertSame($carlos->id, $aluno->fresh()->personal_id);
+        $this->assertSame($carlos->id, $aluno->fresh()->trainer_id);
     }
 
     public function test_recusar_um_personal_aprovado_corta_o_acesso_aos_alunos_na_hora(): void
     {
         $carlos = User::factory()->personalAprovado()->create(['email' => 'carlos@x.com']);
-        $aluno = User::factory()->create(['personal_id' => $carlos->id]);
+        $aluno = User::factory()->create(['trainer_id' => $carlos->id]);
         $codigo = $carlos->invite_code;
 
         $this->actingAs($carlos);
@@ -91,7 +91,7 @@ class PersonalApprovalTest extends TestCase
     {
         // A migration faz isso com os dados antigos; aqui, o equivalente com o model:
         $antigo = User::factory()->personalAprovado()->create();
-        $antigo->forceFill(['personal_status' => TrainerStatus::Pending, 'invite_code' => null])->save();
+        $antigo->forceFill(['trainer_status' => TrainerStatus::Pending, 'invite_code' => null])->save();
 
         $this->actingAs($antigo);
         $this->getJson('/api/students')->assertNotFound();

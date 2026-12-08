@@ -77,7 +77,7 @@ React ──/api (mesma origem, cookie de sessão)──▶ Laravel ──▶ SQ
 Modelo de dados:
 
 ```
-users ──personal_id──▶ users                                    (o aluno aponta para o personal dele)
+users ──trainer_id───▶ users                                    (o aluno aponta para o personal dele)
   │
   ├─1─N workout_plans 1─N plan_days 1─N plan_exercises          o plano: modelo semanal que se repete
   │                          │
