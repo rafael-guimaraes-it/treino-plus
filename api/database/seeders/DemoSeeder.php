@@ -58,7 +58,7 @@ class DemoSeeder extends Seeder
 
         DB::transaction(function () use ($regra) {
             $personal = User::create([
-                'name' => 'Carlos (personal demo)',
+                'name' => 'Carlos Souza',
                 'email' => 'personal@treinoplus.dev',
                 'password' => 'demo12345', // vira hash pelo cast 'hashed' do model
                 'role' => User::PERSONAL,
