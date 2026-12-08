@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\AlunoController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ContaController;
 use App\Http\Controllers\PlanController;
+use App\Http\Controllers\PresenceController;
 use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +24,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    // Vínculo com o personal (o aluno digita o código; pode sair quando quiser).
+    Route::post('/me/personal/preview', [ContaController::class, 'conferirPersonal'])->middleware('throttle:login');
+    Route::post('/me/personal', [ContaController::class, 'vincularPersonal'])->middleware('throttle:login');
+    Route::delete('/me/personal', [ContaController::class, 'desvincularPersonal']);
+    Route::post('/me/invite-code', [ContaController::class, 'novoCodigo']);
+
+    // Telas do personal: só alunos que entraram com o código dele (UserPolicy::manage).
+    Route::get('/alunos', [AlunoController::class, 'index']);
+    Route::get('/alunos/{aluno}', [AlunoController::class, 'show'])->can('manage', 'aluno');
+    Route::post('/alunos/{aluno}/plans', [AlunoController::class, 'storePlan'])->can('manage', 'aluno');
+    Route::get('/alunos/{aluno}/progress', [AlunoController::class, 'progress'])->can('manage', 'aluno');
+
     // Gera com a IA (não grava). Limitado por usuário: a cota do Gemini é uma só.
     Route::post('/plan/generate', [PlanController::class, 'generate'])->middleware('throttle:ia');
 
@@ -28,6 +43,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/plans', [PlanController::class, 'index']);
     Route::post('/plans', [PlanController::class, 'store']);
     Route::get('/plans/{plan}', [PlanController::class, 'show'])->can('view', 'plan');
+    Route::put('/plans/{plan}', [PlanController::class, 'update'])->can('update', 'plan');
+    Route::post('/plans/{plan}/review', [PlanController::class, 'review'])
+        ->can('update', 'plan')->middleware('throttle:ia');
+
+    // "Fulano está editando agora": o editor avisa que está aberto e sai ao fechar.
+    Route::post('/plans/{plan}/editing', [PresenceController::class, 'heartbeat'])->can('update', 'plan');
+    Route::delete('/plans/{plan}/editing', [PresenceController::class, 'leave'])->can('update', 'plan');
     Route::delete('/plans/{plan}', [PlanController::class, 'destroy'])->can('delete', 'plan');
     Route::post('/plans/{plan}/activate', [PlanController::class, 'activate'])->can('update', 'plan');
 

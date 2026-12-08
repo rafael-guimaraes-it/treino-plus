@@ -7,8 +7,9 @@ type Auth = {
   usuario: Usuario | null
   carregando: boolean // ainda conferindo se já existe sessão (ao abrir o app)
   entrar: (email: string, senha: string) => Promise<void>
-  cadastrar: (nome: string, email: string, senha: string, confirmacao: string) => Promise<void>
+  cadastrar: (nome: string, email: string, senha: string, confirmacao: string, papel: 'aluno' | 'personal') => Promise<void>
   sair: () => Promise<void>
+  atualizar: (u: Usuario) => void // depois de vincular personal, trocar código...
 }
 
 const AuthContext = createContext<Auth | null>(null)
@@ -39,9 +40,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUsuario(await api.entrar(email, senha))
   }, [])
 
-  const cadastrar = useCallback(async (nome: string, email: string, senha: string, confirmacao: string) => {
-    setUsuario(await api.cadastrar(nome, email, senha, confirmacao))
-  }, [])
+  const cadastrar = useCallback(
+    async (nome: string, email: string, senha: string, confirmacao: string, papel: 'aluno' | 'personal') => {
+      setUsuario(await api.cadastrar(nome, email, senha, confirmacao, papel))
+    },
+    [],
+  )
 
   const sair = useCallback(async () => {
     await api.sair()
@@ -54,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ usuario, carregando, entrar, cadastrar, sair }}>
+    <AuthContext.Provider value={{ usuario, carregando, entrar, cadastrar, sair, atualizar: setUsuario }}>
       {children}
     </AuthContext.Provider>
   )

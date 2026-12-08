@@ -7,7 +7,9 @@ use App\Models\WorkoutPlan;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Quem pode o quê num plano. Hoje: só o dono. (Etapa 3: o personal do aluno também.)
+ * Quem pode o quê num plano:
+ *  - o dono (o aluno): tudo;
+ *  - o personal do dono: ver, editar e escolher qual plano está em uso — mas não excluir.
  *
  * Nega com 404, não 403: um 403 confirmaria que o plano 6 EXISTE e é de outra
  * pessoa. Para quem está tentando ids na URL, "não existe" não entrega nada.
@@ -16,21 +18,29 @@ class WorkoutPlanPolicy
 {
     public function view(User $user, WorkoutPlan $plan): Response
     {
-        return $this->dono($user, $plan);
+        return $this->donoOuPersonal($user, $plan);
     }
 
     public function update(User $user, WorkoutPlan $plan): Response
     {
-        return $this->dono($user, $plan);
+        return $this->donoOuPersonal($user, $plan);
     }
 
+    /** Excluir apaga o plano do aluno: decisão só dele. */
     public function delete(User $user, WorkoutPlan $plan): Response
     {
-        return $this->dono($user, $plan);
+        return $plan->user_id === $user->id ? Response::allow() : Response::denyAsNotFound();
     }
 
-    private function dono(User $user, WorkoutPlan $plan): Response
+    private function donoOuPersonal(User $user, WorkoutPlan $plan): Response
     {
-        return $plan->user_id === $user->id ? Response::allow() : Response::denyAsNotFound();
+        if ($plan->user_id === $user->id) {
+            return Response::allow();
+        }
+
+        // loadMissing: uma consulta, e só quando quem pede não é o dono.
+        return $plan->loadMissing('user')->user && $user->isPersonalOf($plan->user)
+            ? Response::allow()
+            : Response::denyAsNotFound();
     }
 }

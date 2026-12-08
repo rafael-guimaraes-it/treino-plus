@@ -13,11 +13,33 @@ class WorkoutPlan extends Model
     // nunca de um campo que o cliente possa mandar no corpo da requisição.
     protected $fillable = ['title', 'goal', 'level', 'equipment', 'is_active'];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'version' => 'integer'];
+
+    // Mesmo padrão da coluna no banco: sem isto, um plano recém-criado sairia
+    // com "versao": null na resposta (o default só existe do lado do banco).
+    protected $attributes = ['version' => 1];
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Quem montou o plano (o próprio aluno, ou o personal dele). */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** Quem salvou a última edição. */
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    /** Quem está com o editor aberto agora (presenças ainda válidas). */
+    public function activeEditors(): HasMany
+    {
+        return $this->hasMany(PlanPresence::class)->where('until', '>', now());
     }
 
     public function days(): HasMany

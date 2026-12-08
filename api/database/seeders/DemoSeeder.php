@@ -13,7 +13,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Dados de demonstração: um plano ABC e ~8 semanas de treinos com progressão realista.
  *
- * Entra com: demo@treinoplus.dev / demo12345
+ * Entra com (senha demo12345 nos dois):
+ *   demo@treinoplus.dev      — aluno, com 8 semanas de treinos
+ *   personal@treinoplus.dev  — personal do aluno demo
  *
  * Feito para um banco NOVO (deploy de demonstração, prints do README):
  *   php artisan migrate:fresh --seeder=DemoSeeder
@@ -55,19 +57,32 @@ class DemoSeeder extends Seeder
         $regra = new ProgressionRule;
 
         DB::transaction(function () use ($regra) {
+            $personal = User::create([
+                'name' => 'Carlos (personal demo)',
+                'email' => 'personal@treinoplus.dev',
+                'password' => 'demo12345', // vira hash pelo cast 'hashed' do model
+                'role' => User::PERSONAL,
+            ]);
+            $personal->approveAsPersonal(); // já aprovado, para a demonstração funcionar de cara
+
             $usuario = User::create([
                 'name' => 'Aluno Demo',
                 'email' => 'demo@treinoplus.dev',
-                'password' => 'demo12345', // vira hash pelo cast 'hashed' do model
+                'password' => 'demo12345',
             ]);
+            $usuario->forceFill(['personal_id' => $personal->id])->save();
 
-            $plano = $usuario->plans()->create([
+            // Montado pelo personal para o aluno: a tela mostra "montado pelo personal Carlos".
+            $plano = $usuario->plans()->make([
                 'title' => 'Hipertrofia ABC — 3x por semana',
                 'goal' => 'hipertrofia',
                 'level' => 'intermediario',
                 'equipment' => 'academia_completa',
                 'is_active' => true,
             ]);
+            $plano->created_by = $personal->id;
+            $plano->updated_by = $personal->id;
+            $plano->save();
 
             $hoje = Carbon::today();
             $primeiraSegunda = $hoje->copy()->startOfWeek(Carbon::MONDAY)->subWeeks(self::SEMANAS);

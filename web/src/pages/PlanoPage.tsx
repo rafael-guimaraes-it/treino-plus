@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
+import { Autoria, EditandoAgora } from '../components/Autoria'
 import { DiaTreino } from '../components/DiaTreino'
 import { useIniciarTreino } from '../hooks/useIniciarTreino'
 import type { PlanoSalvo } from '../types'
@@ -19,8 +20,15 @@ export function PlanoPage() {
       .buscarPlano(Number(id))
       .then((p) => ativo && setPlano(p))
       .catch((err) => ativo && setErro(err.message))
+
+    // Confere de 30 em 30 s se alguém abriu o editor deste plano (aviso "editando agora").
+    const timer = setInterval(() => {
+      api.buscarPlano(Number(id)).then((p) => ativo && setPlano(p)).catch(() => {})
+    }, 30_000)
+
     return () => {
       ativo = false
+      clearInterval(timer)
     }
   }, [id]) // [id]: se a URL mudar para outro plano, busca de novo
 
@@ -50,14 +58,25 @@ export function PlanoPage() {
 
   return (
     <section className="resultado">
+      {/* O personal vendo o plano de um aluno */}
+      {!plano.e_meu && plano.dono && (
+        <Link className="voltar" to={`/alunos/${plano.dono.id}`}>← {plano.dono.nome}</Link>
+      )}
       <h2>{plano.titulo}</h2>
+      <Autoria plano={plano} />
+      <EditandoAgora pessoas={plano.editando_agora ?? []} />
 
       <div className="acoes">
         {plano.ativo ? (
-          <span className="salvo">✓ Plano em uso — aparece em "Hoje"</span>
+          <span className="salvo">
+            ✓ {plano.e_meu ? 'Plano em uso — aparece em "Hoje"' : `Plano em uso por ${plano.dono?.nome}`}
+          </span>
         ) : (
-          <button type="button" onClick={usarEstePlano}>Usar este plano</button>
+          <button type="button" onClick={usarEstePlano}>
+            {plano.e_meu ? 'Usar este plano' : `Definir como plano em uso de ${plano.dono?.nome}`}
+          </button>
         )}
+        <Link className="botao-contorno" to={`/treinos/${plano.id}/editar`}>Editar plano</Link>
       </div>
 
       {erroTreino && <div className="card erro">⚠️ {erroTreino}</div>}
@@ -70,14 +89,17 @@ export function PlanoPage() {
             dia={dia}
             ehHoje={dia.dia_semana === diaDaSemanaHoje()}
             iniciando={iniciandoDia === dia.id}
-            onTreinar={() => iniciar(dia.id!)}
+            // Só o dono treina: o personal monta e edita, mas não registra treino pelo aluno.
+            onTreinar={plano.e_meu ? () => iniciar(dia.id!) : undefined}
           />
         ))}
       </div>
 
-      <div className="acoes rodape">
-        <button type="button" className="perigo" onClick={excluir}>Excluir treino</button>
-      </div>
+      {plano.e_meu && (
+        <div className="acoes rodape">
+          <button type="button" className="perigo" onClick={excluir}>Excluir treino</button>
+        </div>
+      )}
     </section>
   )
 }

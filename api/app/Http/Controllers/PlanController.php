@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PlanVersionConflict;
+use App\Http\Requests\ReviewPlanRequest;
 use App\Http\Requests\StorePlanRequest;
+use App\Http\Requests\UpdatePlanRequest;
 use App\Http\Resources\WorkoutPlanResource;
 use App\Models\WorkoutPlan;
 use App\Services\GeminiService;
+use App\Services\PlanEditor;
+use App\Services\PlanReviewer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
@@ -78,45 +82,12 @@ class PlanController extends Controller
     }
 
     /** Salva um plano. Tudo ou nada: se um exercício falhar, nenhum dia fica gravado pela metade. */
-    public function store(StorePlanRequest $request): JsonResponse
+    public function store(StorePlanRequest $request, PlanEditor $editor): JsonResponse
     {
-        $data = $request->validated();
+        // O próprio usuário é dono e autor. (O personal cria para o aluno em AlunoController.)
+        $plan = $editor->create($request->user(), $request->user(), $request->validated());
 
-        $plan = DB::transaction(function () use ($data, $request) {
-            // Criado pela relação: o dono é o usuário logado, nunca um campo do corpo da requisição.
-            $plan = $request->user()->plans()->create([
-                'title' => $data['titulo'],
-                'goal' => $data['goal'],
-                'level' => $data['level'],
-                'equipment' => $data['equipment'],
-                // Vira ativo só se não houver outro: o 1º plano salvo já aparece em "Hoje",
-                // mas salvar um plano de teste não "rouba" o lugar do plano em uso.
-                'is_active' => ! $request->user()->plans()->where('is_active', true)->exists(),
-            ]);
-
-            foreach ($data['dias'] as $i => $dia) {
-                $day = $plan->days()->create([
-                    'weekday' => $dia['dia_semana'],
-                    'position' => $i,
-                    'name' => $dia['nome'],
-                    'focus' => $dia['foco'],
-                ]);
-
-                foreach ($dia['exercicios'] as $j => $ex) {
-                    $day->exercises()->create([
-                        'position' => $j,
-                        'name' => $ex['nome'],
-                        'sets' => $ex['series'],
-                        'reps' => $ex['repeticoes'],
-                        'rest' => $ex['descanso'],
-                    ]);
-                }
-            }
-
-            return $plan;
-        });
-
-        return (new WorkoutPlanResource($plan->load('days.exercises')))
+        return (new WorkoutPlanResource($plan->load(WorkoutPlanResource::RELACOES)))
             ->response()
             ->setStatusCode(201);
     }
@@ -124,7 +95,42 @@ class PlanController extends Controller
     /** Um plano completo, com dias e exercícios. */
     public function show(WorkoutPlan $plan): WorkoutPlanResource
     {
-        return new WorkoutPlanResource($plan->load('days.exercises'));
+        return new WorkoutPlanResource($plan->load(WorkoutPlanResource::RELACOES));
+    }
+
+    /**
+     * Salva a edição do plano. Se outra pessoa (ou outra aba) salvou no meio,
+     * responde 409 com o plano como está agora, para o front oferecer as opções.
+     */
+    public function update(UpdatePlanRequest $request, WorkoutPlan $plan, PlanEditor $editor): JsonResponse
+    {
+        try {
+            $plan = $editor->apply($plan, $request->validated(), $request->user());
+        } catch (PlanVersionConflict) {
+            return response()->json([
+                'message' => 'Este plano foi alterado em outro lugar enquanto você editava.',
+                'plano_atual' => new WorkoutPlanResource($plan->refresh()->load(WorkoutPlanResource::RELACOES)),
+            ], 409);
+        }
+
+        return (new WorkoutPlanResource($plan->load(WorkoutPlanResource::RELACOES)))->response();
+    }
+
+    /**
+     * Opinião da IA sobre o plano editado (ainda não salvo). Não grava nada.
+     * Se a IA falhar, a edição continua podendo ser salva: a opinião é só um conselho.
+     */
+    public function review(ReviewPlanRequest $request, WorkoutPlan $plan, PlanReviewer $reviewer): JsonResponse
+    {
+        try {
+            return response()->json($reviewer->review($plan, $request->validated()));
+        } catch (\Throwable $e) {
+            Log::warning('Opinião da IA sobre o plano falhou', ['erro' => $e->getMessage()]);
+
+            return response()->json([
+                'error' => 'A IA não conseguiu opinar agora. Você pode salvar mesmo assim.',
+            ], 502);
+        }
     }
 
     /** Escolhe qual plano a tela "Hoje" usa. */

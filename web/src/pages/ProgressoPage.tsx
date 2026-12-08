@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { api } from '../api'
 import type { PontoGrafico } from '../components/GraficoLinha'
 import { GraficoLinha } from '../components/GraficoLinha'
@@ -30,6 +30,8 @@ const detalhe = (p: PontoProgresso) =>
     : `melhor série: ${mostrarCarga(p.carga_max)} kg × ${p.reps_na_carga_max}`
 
 export function ProgressoPage() {
+  // Em /alunos/:id/progresso, é o personal vendo o progresso do aluno.
+  const { id: alunoId } = useParams()
   const [dados, setDados] = useState<Progresso | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [exercicioId, setExercicioId] = useState<number | null>(null)
@@ -38,8 +40,8 @@ export function ProgressoPage() {
 
   useEffect(() => {
     let ativo = true
-    api
-      .progresso()
+    const pedido = alunoId ? api.progressoDoAluno(Number(alunoId)) : api.progresso()
+    pedido
       .then((d) => {
         if (!ativo) return
         setDados(d)
@@ -50,10 +52,14 @@ export function ProgressoPage() {
     return () => {
       ativo = false
     }
-  }, [])
+  }, [alunoId])
 
   if (erro) return <div className="card erro">⚠️ {erro}</div>
   if (!dados) return <p className="vazio">Carregando…</p>
+
+  if (!dados.plano && alunoId) {
+    return <div className="card vazio-card"><p>Este aluno ainda não tem um plano em uso.</p></div>
+  }
 
   if (!dados.plano) {
     return (

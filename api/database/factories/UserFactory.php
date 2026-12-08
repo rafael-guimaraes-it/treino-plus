@@ -33,6 +33,25 @@ class UserFactory extends Factory
         ];
     }
 
+    /** Personal já aprovado, com código de convite (para testes e demonstração). */
+    public function personalAprovado(): static
+    {
+        return $this->state(fn () => [
+            'role' => User::PERSONAL,
+            'personal_status' => User::APROVADO,
+            'personal_reviewed_at' => now(),
+        ])->afterCreating(fn (User $u) => $u->regenerateInviteCode());
+    }
+
+    /** Personal que acabou de se cadastrar: aguardando aprovação, sem código. */
+    public function personalPendente(): static
+    {
+        return $this->state(fn () => [
+            'role' => User::PERSONAL,
+            'personal_status' => User::PENDENTE,
+        ]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

@@ -27,6 +27,8 @@ class AuthController extends Controller
             'name' => 'required|string|max:80',
             'email' => 'required|string|email|max:120|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
+            // Quem se cadastra como personal fica PENDENTE até alguém aprovar.
+            'papel' => 'sometimes|in:aluno,personal',
         ], [
             // Mensagens em português: estas aparecem direto na tela de cadastro.
             'name.required' => 'Informe seu nome.',
@@ -38,12 +40,24 @@ class AuthController extends Controller
             'password.confirmed' => 'As senhas não conferem.',
         ]);
 
-        $user = User::create($data); // senha vira hash pelo cast 'hashed' do model
+        $personal = ($data['papel'] ?? User::ALUNO) === User::PERSONAL;
+
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => $data['password'], // vira hash pelo cast 'hashed' do model
+            'role' => $personal ? User::PERSONAL : User::ALUNO,
+        ]);
+
+        if ($personal) {
+            // Sem código de convite até ser aprovado: ninguém consegue se vincular antes disso.
+            $user->forceFill(['personal_status' => User::PENDENTE])->save();
+        }
 
         Auth::login($user);
         $request->session()->regenerate(); // nova sessão ao logar: evita fixação de sessão
 
-        return response()->json($this->dados($user), 201);
+        return response()->json(self::dados($user), 201);
     }
 
     public function login(Request $request): JsonResponse
@@ -65,7 +79,7 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return response()->json($this->dados($request->user()));
+        return response()->json(self::dados($request->user()));
     }
 
     public function logout(Request $request): Response
@@ -79,11 +93,26 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json($this->dados($request->user()));
+        return response()->json(self::dados($request->user()));
     }
 
-    private function dados(User $user): array
+    /** O que o front sabe de quem está logado. Público para o ContaController reaproveitar. */
+    public static function dados(User $user): array
     {
-        return ['id' => $user->id, 'nome' => $user->name, 'email' => $user->email];
+        $user->loadMissing('personal');
+
+        return [
+            'id' => $user->id,
+            'nome' => $user->name,
+            'email' => $user->email,
+            'papel' => $user->role,
+            // Personal: situação do cadastro e o código que ele passa aos alunos (só se aprovado).
+            'situacao_personal' => $user->isPersonal() ? $user->personal_status : null,
+            'codigo_convite' => $user->isApprovedPersonal() ? $user->invite_code : null,
+            // Aluno: quem é o personal dele.
+            'personal' => $user->personal
+                ? ['id' => $user->personal->id, 'nome' => $user->personal->name]
+                : null,
+        ];
     }
 }

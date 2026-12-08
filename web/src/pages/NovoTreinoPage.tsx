@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { api } from '../api'
 import { DiaTreino } from '../components/DiaTreino'
 import type { Form, Plano } from '../types'
@@ -24,7 +24,7 @@ const EQUIPAMENTOS = [
 
 // Rascunho no sessionStorage: um F5 na revisão não perde o treino gerado (nem a cota gasta).
 // sessionStorage e não localStorage: some quando a aba fecha, não fica lixo antigo.
-const CHAVE_RASCUNHO = 'treino-plus:rascunho'
+const CHAVE_RASCUNHO_BASE = 'treino-plus:rascunho'
 type Rascunho = { form: Form; plano: Plano | null }
 
 const FORM_INICIAL: Form = {
@@ -34,9 +34,9 @@ const FORM_INICIAL: Form = {
   weekdays: [1, 3, 5],
 }
 
-function lerRascunho(): Rascunho {
+function lerRascunho(chave: string): Rascunho {
   try {
-    const salvo = sessionStorage.getItem(CHAVE_RASCUNHO)
+    const salvo = sessionStorage.getItem(chave)
     if (salvo) return JSON.parse(salvo) as Rascunho
   } catch {
     // storage indisponível ou conteúdo corrompido: começa do zero
@@ -44,10 +44,10 @@ function lerRascunho(): Rascunho {
   return { form: FORM_INICIAL, plano: null }
 }
 
-function gravarRascunho(r: Rascunho | null) {
+function gravarRascunho(chave: string, r: Rascunho | null) {
   try {
-    if (r) sessionStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(r))
-    else sessionStorage.removeItem(CHAVE_RASCUNHO)
+    if (r) sessionStorage.setItem(chave, JSON.stringify(r))
+    else sessionStorage.removeItem(chave)
   } catch {
     // sem storage o app funciona igual, só perde o rascunho no F5
   }
@@ -55,9 +55,13 @@ function gravarRascunho(r: Rascunho | null) {
 
 export function NovoTreinoPage() {
   const navigate = useNavigate()
+  // Em /alunos/:id/novo, é o personal montando um plano para o aluno.
+  const { id: alunoId } = useParams()
+  // Um rascunho por destino: o plano que o personal monta para a Ana não se mistura com o dele.
+  const chave = alunoId ? `${CHAVE_RASCUNHO_BASE}:aluno-${alunoId}` : CHAVE_RASCUNHO_BASE
   // Função no useState: lê o storage só na primeira renderização, não a cada uma.
-  const [form, setForm] = useState<Form>(() => lerRascunho().form)
-  const [plano, setPlano] = useState<Plano | null>(() => lerRascunho().plano)
+  const [form, setForm] = useState<Form>(() => lerRascunho(chave).form)
+  const [plano, setPlano] = useState<Plano | null>(() => lerRascunho(chave).plano)
   const [gerando, setGerando] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -76,7 +80,7 @@ export function NovoTreinoPage() {
     try {
       const gerado = await api.gerarPlano(form)
       setPlano(gerado)
-      gravarRascunho({ form, plano: gerado })
+      gravarRascunho(chave, { form, plano: gerado })
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Erro inesperado.')
     } finally {
@@ -89,8 +93,10 @@ export function NovoTreinoPage() {
     setSalvando(true)
     setErro(null)
     try {
-      const salvo = await api.salvarPlano(form, plano)
-      gravarRascunho(null)
+      const salvo = alunoId
+        ? await api.salvarPlanoParaAluno(Number(alunoId), form, plano)
+        : await api.salvarPlano(form, plano)
+      gravarRascunho(chave, null)
       navigate(`/treinos/${salvo.id}`) // depois de salvar, vai pra página do treino
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Erro inesperado.')
@@ -100,7 +106,7 @@ export function NovoTreinoPage() {
 
   function voltarAoFormulario() {
     setPlano(null)
-    gravarRascunho({ form, plano: null })
+    gravarRascunho(chave, { form, plano: null })
   }
 
   // ---------- passo 2: revisão ----------

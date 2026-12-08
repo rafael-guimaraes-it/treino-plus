@@ -11,6 +11,7 @@ export function CadastroPage() {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [confirmacao, setConfirmacao] = useState('')
+  const [papel, setPapel] = useState<'aluno' | 'personal'>('aluno')
   const [erros, setErros] = useState<Partial<Record<Campo, string>>>({})
   const [erroGeral, setErroGeral] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -21,7 +22,7 @@ export function CadastroPage() {
     setErroGeral(null)
     setEnviando(true)
     try {
-      await cadastrar(nome, email, senha, confirmacao)
+      await cadastrar(nome, email, senha, confirmacao, papel)
     } catch (err) {
       // 422: cada mensagem vai para embaixo do seu campo (vêm do Laravel, em português)
       if (err instanceof ErroApi && Object.keys(err.campos).length) {
@@ -36,6 +37,23 @@ export function CadastroPage() {
   return (
     <form className="card form-conta" onSubmit={enviar} noValidate>
       <h2>Criar conta</h2>
+      <fieldset className="papel">
+        <legend>Você é</legend>
+        <label>
+          <input type="radio" name="papel" checked={papel === 'aluno'} onChange={() => setPapel('aluno')} />
+          Aluno
+        </label>
+        <label>
+          <input type="radio" name="papel" checked={papel === 'personal'} onChange={() => setPapel('personal')} />
+          Personal trainer
+        </label>
+      </fieldset>
+      {papel === 'personal' && (
+        <p className="contexto">
+          Seu cadastro de personal passa por aprovação. Depois de aprovado, você recebe um código para passar aos
+          seus alunos, e só quem digitar o código aparece para você.
+        </p>
+      )}
       <label>
         Nome
         <input autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} aria-invalid={!!erros.name} />

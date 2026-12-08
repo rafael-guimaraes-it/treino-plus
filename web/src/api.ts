@@ -1,6 +1,6 @@
 // Todas as chamadas HTTP num lugar só. Os componentes não sabem URL nem
 // formato de erro do Laravel — só chamam funções. Trocar a API = mexer aqui.
-import type { ExercicioSessao, Form, Params, Plano, PlanoSalvo, Progresso, Sessao, Usuario } from './types'
+import type { AlunoResumo, ExercicioSessao, Form, Opiniao, Params, Pessoa, Plano, PlanoEditado, PlanoSalvo, Progresso, Sessao, Usuario } from './types'
 
 // Mesma origem do front: o Vite repassa /api para o Laravel (ver vite.config.ts).
 const API_BASE = '/api'
@@ -12,6 +12,7 @@ export class ErroApi extends Error {
     message: string,
     public status: number,
     public campos: Record<string, string[]> = {},
+    public dados: Record<string, unknown> = {}, // corpo da resposta (ex.: o plano atual no 409)
   ) {
     super(message)
   }
@@ -60,7 +61,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         : resp.status === 404
           ? 'Não encontrado.' // também para o que é de outro usuário: a API não diz se existe
           : (data.error ?? primeiro ?? data.message ?? 'Erro inesperado.')
-    throw new ErroApi(mensagem, resp.status, campos)
+    throw new ErroApi(mensagem, resp.status, campos, data)
   }
 
   return data as T
@@ -71,11 +72,39 @@ export const api = {
   eu: () => request<Usuario>('/me'),
   entrar: (email: string, senha: string) =>
     request<Usuario>('/login', { method: 'POST', body: JSON.stringify({ email, password: senha }) }),
-  cadastrar: (nome: string, email: string, senha: string, confirmacao: string) =>
+  cadastrar: (nome: string, email: string, senha: string, confirmacao: string, papel: 'aluno' | 'personal') =>
     request<Usuario>('/register', {
       method: 'POST',
-      body: JSON.stringify({ name: nome, email, password: senha, password_confirmation: confirmacao }),
+      body: JSON.stringify({ name: nome, email, password: senha, password_confirmation: confirmacao, papel }),
     }),
+  // Passo 1: mostra com quem o aluno vai compartilhar os dados, sem vincular ainda.
+  conferirPersonal: (codigo: string) =>
+    request<{ nome: string }>('/me/personal/preview', { method: 'POST', body: JSON.stringify({ codigo }) }),
+  // Passo 2: o aluno confirmou.
+  vincularPersonal: (codigo: string) =>
+    request<Usuario>('/me/personal', { method: 'POST', body: JSON.stringify({ codigo }) }),
+  desvincularPersonal: () => request<Usuario>('/me/personal', { method: 'DELETE' }),
+  novoCodigoConvite: () => request<Usuario>('/me/invite-code', { method: 'POST' }),
+
+  // ---------- personal ----------
+  alunos: () => request<{ data: AlunoResumo[] }>('/alunos').then((r) => r.data),
+  aluno: (id: number) =>
+    request<{
+      aluno: { id: number; nome: string; email: string }
+      planos: PlanoSalvo[]
+      treinos: { id: number; data: string; dia_nome: string; feitos: number; total: number }[]
+    }>(`/alunos/${id}`),
+  salvarPlanoParaAluno: (alunoId: number, params: Params, plano: Plano) =>
+    request<{ data: PlanoSalvo }>(`/alunos/${alunoId}/plans`, {
+      method: 'POST',
+      body: JSON.stringify({ ...params, ...plano }),
+    }).then((r) => r.data),
+  progressoDoAluno: (alunoId: number) => request<Progresso>(`/alunos/${alunoId}/progress`),
+
+  // ---------- "fulano está editando" ----------
+  estouEditando: (planoId: number) =>
+    request<{ editando_agora: Pessoa[]; versao: number }>(`/plans/${planoId}/editing`, { method: 'POST' }),
+  saiDaEdicao: (planoId: number) => request<void>(`/plans/${planoId}/editing`, { method: 'DELETE' }),
   sair: () => request<void>('/logout', { method: 'POST' }),
 
   // ---------- treinos ----------
@@ -92,6 +121,16 @@ export const api = {
   listarPlanos: () => request<{ data: PlanoSalvo[] }>('/plans').then((r) => r.data),
 
   buscarPlano: (id: number) => request<{ data: PlanoSalvo }>(`/plans/${id}`).then((r) => r.data),
+
+  // Salva a edição. 409 = alguém salvou no meio (ErroApi.dados.plano_atual traz o plano de agora).
+  atualizarPlano: (id: number, rascunho: PlanoEditado) =>
+    request<{ data: PlanoSalvo }>(`/plans/${id}`, { method: 'PUT', body: JSON.stringify(rascunho) }).then(
+      (r) => r.data,
+    ),
+
+  // Opinião da IA sobre o rascunho. Não grava nada.
+  opinarPlano: (id: number, rascunho: Omit<PlanoEditado, 'versao'>) =>
+    request<Opiniao>(`/plans/${id}/review`, { method: 'POST', body: JSON.stringify(rascunho) }),
 
   ativarPlano: (id: number) =>
     request<{ data: PlanoSalvo }>(`/plans/${id}/activate`, { method: 'POST' }).then((r) => r.data),
