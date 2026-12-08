@@ -31,16 +31,25 @@ function paraRascunho(p: PlanoSalvo): Rascunho {
   }
 }
 
-// O que vai para a API: sem as chaves da tela, dias na ordem da semana.
+// O que vai para a API: só os campos que ela espera (sem as chaves da tela), dias na ordem da semana.
 function paraEnvio(r: Rascunho): PlanoEditado {
   return {
     versao: r.versao,
     titulo: r.titulo,
     dias: [...r.dias]
       .sort((a, b) => a.dia_semana - b.dia_semana)
-      .map(({ chave: _c, exercicios, ...dia }) => ({
-        ...dia,
-        exercicios: exercicios.map(({ chave: _e, ...ex }) => ex),
+      .map((d) => ({
+        id: d.id,
+        dia_semana: d.dia_semana,
+        nome: d.nome,
+        foco: d.foco,
+        exercicios: d.exercicios.map((e) => ({
+          id: e.id,
+          nome: e.nome,
+          series: e.series,
+          repeticoes: e.repeticoes,
+          descanso: e.descanso,
+        })),
       })),
   }
 }
@@ -159,8 +168,8 @@ export function EditarPlanoPage() {
     setOpinando(true)
     setErros([])
     try {
-      const { versao: _v, ...semVersao } = paraEnvio(rascunho)
-      setOpiniao(await api.opinarPlano(Number(id), semVersao))
+      const { titulo, dias } = paraEnvio(rascunho) // a opinião não usa a versão
+      setOpiniao(await api.opinarPlano(Number(id), { titulo, dias }))
       setOpiniaoDe(envioAtual)
     } catch (err) {
       setErros(err instanceof ErroApi && Object.keys(err.campos).length

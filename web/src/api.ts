@@ -7,14 +7,18 @@ const API_BASE = '/api'
 
 // Erro da API com os erros por campo da validação do Laravel (422), para a tela
 // mostrar cada mensagem embaixo do campo certo.
+// Campos declarados e atribuídos à mão (sem "public status" no construtor): o projeto usa
+// erasableSyntaxOnly, que só aceita TypeScript que some ao remover os tipos.
 export class ErroApi extends Error {
-  constructor(
-    message: string,
-    public status: number,
-    public campos: Record<string, string[]> = {},
-    public dados: Record<string, unknown> = {}, // corpo da resposta (ex.: o plano atual no 409)
-  ) {
+  status: number
+  campos: Record<string, string[]>
+  dados: Record<string, unknown> // corpo da resposta (ex.: o plano atual no 409)
+
+  constructor(message: string, status: number, campos: Record<string, string[]> = {}, dados: Record<string, unknown> = {}) {
     super(message)
+    this.status = status
+    this.campos = campos
+    this.dados = dados
   }
 }
 
