@@ -296,6 +296,7 @@
   margin-top: 12px;
 }
 .menu a {
+  white-space: nowrap;
   color: #9aa0ad;
   text-decoration: none;
   padding: 6px 12px;
@@ -544,6 +545,150 @@
   font-size: 0.85rem;
   cursor: pointer;
   padding: 4px 0;
+}
+
+/* Progresso */
+.seletor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+  color: #c3c8d2;
+}
+.seletor select {
+  background: #0f1115;
+  color: #e7e9ee;
+  border: 1px solid #333a47;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 1rem;
+}
+.metricas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.metrica {
+  background: transparent;
+  color: #9aa0ad;
+  border: 1px solid #333a47;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.metrica.ativa {
+  background: #14b8a6;
+  border-color: #14b8a6;
+  color: #04201c;
+  font-weight: 700;
+}
+.metrica-explica {
+  margin: 8px 0 12px;
+  font-size: 0.8rem;
+  color: #9aa0ad;
+}
+.destaque {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.destaque-valor {
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+.destaque-variacao {
+  font-size: 0.9rem;
+  color: #c3c8d2;
+}
+.grafico {
+  position: relative;
+  width: 100%;
+  touch-action: pan-y; /* deixa rolar a página na vertical, o toque horizontal é do gráfico */
+}
+.grafico svg {
+  display: block;
+}
+.grafico .grade {
+  stroke: #262b36;
+  stroke-width: 1;
+}
+.grafico .eixo {
+  fill: #9aa0ad;
+  font-size: 11px;
+}
+.grafico .mira {
+  stroke: #4b5563;
+  stroke-width: 1;
+}
+.grafico .linha {
+  fill: none;
+  stroke: #14b8a6;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.grafico .ponto {
+  fill: #14b8a6;
+  stroke: #171a21; /* anel da cor do fundo: o ponto se destaca sobre a linha */
+  stroke-width: 2;
+}
+.grafico .rotulo-final {
+  fill: #e7e9ee;
+  font-size: 12px;
+  font-weight: 600;
+}
+.tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 10px;
+  background: #0f1115;
+  border: 1px solid #333a47;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: #c3c8d2;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.tooltip strong {
+  color: #e7e9ee;
+  font-size: 0.95rem;
+}
+.tooltip-data {
+  color: #9aa0ad;
+}
+.link-botao {
+  margin-top: 8px;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  color: #5eead4;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.tabela-progresso {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.tabela-progresso th,
+.tabela-progresso td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid #262b36;
+}
+.tabela-progresso th {
+  color: #9aa0ad;
+  font-weight: 600;
 }
 
 @media (max-width: 560px) {

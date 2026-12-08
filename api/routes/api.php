@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\PlanController;
+use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,3 +23,6 @@ Route::put('/sessions/{session}/exercises/{exercise}/sets/{number}', [SessionCon
     ->scopeBindings()->whereNumber('number');
 Route::delete('/sessions/{session}/exercises/{exercise}/sets/{number}', [SessionController::class, 'deleteSet'])
     ->scopeBindings()->whereNumber('number');
+
+// Evolução dos exercícios do plano em uso.
+Route::get('/progress', [ProgressController::class, 'index']);

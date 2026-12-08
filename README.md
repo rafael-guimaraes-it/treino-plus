@@ -17,6 +17,7 @@ Aplicação full-stack que monta e adapta treinos de academia com **IA**, com ag
 - **Geração de treino com IA** — a partir dos parâmetros, o Google Gemini monta um plano semanal (dias, foco, exercícios, séries, repetições e descanso) em JSON estruturado.
 - **Meus treinos** — salve os planos gerados, abra e exclua depois (SQLite).
 - **Hoje** — a tela inicial mostra o treino do dia do plano em uso, a um toque de começar (ou o próximo treino, em dia de descanso).
+- **Progresso** — gráfico da evolução de cada exercício: carga máxima, 1RM estimado, volume ou reps (peso do corpo), com tabela dos valores.
 - **Plano em uso** — entre vários planos salvos, você escolhe qual está seguindo.
 - **Modo treino** — tela focada num dia só, pensada pro celular. Registre carga e reps de cada série; os campos já vêm preenchidos com a série anterior ou com o último treino, então na maioria das vezes é só tocar no ✓. Completou as séries, o exercício é marcado como feito.
 
@@ -26,7 +27,7 @@ Aplicação full-stack que monta e adapta treinos de academia com **IA**, com ag
 - [x] Salvar o treino (persistência em banco) + dias da semana
 - [ ] Agenda de sessões (calendário)
 - [x] Registro de treino realizado (carga/reps por série)
-- [ ] Acompanhamento de progresso
+- [x] Acompanhamento de progresso
 - [ ] IA adaptar a progressão de carga com base no histórico
 
 ---
@@ -65,6 +66,7 @@ Endpoints:
 | PATCH | `/api/sessions/{id}/exercises/{id}` | Marca/desmarca um exercício como feito |
 | PUT | `/api/sessions/{id}/exercises/{id}/sets/{n}` | Registra ou corrige a série *n* (carga e reps) |
 | DELETE | `/api/sessions/{id}/exercises/{id}/sets/{n}` | Apaga a série *n* |
+| GET | `/api/progress` | Evolução dos exercícios do plano em uso (um ponto por treino) |
 
 Telas (React Router):
 
@@ -75,6 +77,7 @@ Telas (React Router):
 | `/treinos/novo` | Formulário → revisão → salvar |
 | `/treinos/:id` | O plano, com "Treinar" em cada dia |
 | `/sessoes/:id` | Modo treino |
+| `/progresso` | Evolução por exercício |
 
 Modelo de dados:
 
@@ -108,6 +111,9 @@ Decisões de projeto:
 - **Registro por série, não por exercício** — a queda de reps entre as séries é o melhor sinal de que a carga está no limite; é esse dado que a IA vai usar para sugerir progressão.
 - **Salvar série é um `PUT` idempotente** — o número da série está na URL; reenviar (wifi ruim, clique duplo) atualiza a mesma série em vez de duplicar. Índice único no banco garante.
 - **"Último treino" numa consulta só** — o histórico de todos os exercícios da sessão vem numa query (não uma por exercício): a tela faz o mesmo número de consultas com 2 ou com 8 exercícios.
+- **1RM estimado (fórmula de Epley) além da carga máxima** — carga máxima não mostra o progresso de fazer mais reps com o mesmo peso; o 1RM estimado mostra. Calculado só com séries de 1 a 12 reps, onde a fórmula é confiável.
+- **Uma métrica por vez no gráfico** — kg e "kg × reps" em escalas diferentes no mesmo gráfico confundem; a pessoa troca a métrica num botão.
+- **Gráfico em SVG feito à mão, sem biblioteca** — é uma linha só; uma dependência de ~100 kB não se paga. Eixo X em tempo real (semanas sem treino aparecem como vão), tooltip por proximidade (não precisa acertar o ponto) e tabela como alternativa acessível.
 - **Carga em `decimal`, não `float`** — 32,5 kg volta 32,5. No front, aceita vírgula ou ponto.
 - **Retry só em 503, nunca em 429** — 503 é sobrecarga momentânea; 429 é cota estourada, repetir só desperdiça.
 

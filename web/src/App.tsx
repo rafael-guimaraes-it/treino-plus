@@ -3,6 +3,7 @@ import './App.css'
 import { HojePage } from './pages/HojePage'
 import { NovoTreinoPage } from './pages/NovoTreinoPage'
 import { PlanoPage } from './pages/PlanoPage'
+import { ProgressoPage } from './pages/ProgressoPage'
 import { SessaoPage } from './pages/SessaoPage'
 import { TreinosPage } from './pages/TreinosPage'
 
@@ -16,8 +17,9 @@ function App() {
         <nav className="menu">
           {/* "end": senão o link "/" ficaria ativo em todas as rotas */}
           <NavLink to="/" end>Hoje</NavLink>
-          <NavLink to="/treinos" end>Meus treinos</NavLink>
-          <NavLink to="/treinos/novo">Novo treino</NavLink>
+          <NavLink to="/treinos" end>Treinos</NavLink>
+          <NavLink to="/progresso">Progresso</NavLink>
+          <NavLink to="/treinos/novo">Novo</NavLink>
         </nav>
       </header>
 
@@ -30,6 +32,7 @@ function App() {
           <Route path="/treinos/novo" element={<NovoTreinoPage />} />
           <Route path="/treinos/:id" element={<PlanoPage />} />
           <Route path="/sessoes/:id" element={<SessaoPage />} />
+          <Route path="/progresso" element={<ProgressoPage />} />
           <Route path="*" element={<p className="vazio">Página não encontrada.</p>} />
         </Routes>
       </main>

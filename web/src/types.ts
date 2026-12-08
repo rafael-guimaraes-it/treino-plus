@@ -59,6 +59,30 @@ export type Sessao = {
   exercicios: ExercicioSessao[]
 }
 
+// Evolução de um exercício: um ponto por treino realizado.
+export type PontoProgresso = {
+  data: string // YYYY-MM-DD
+  series: number
+  carga_max: number | null
+  reps_na_carga_max: number | null
+  e1rm: number | null // 1RM estimado (Epley), só séries de 1 a 12 reps
+  volume_kg: number | null // soma de carga × reps
+  reps_total: number
+}
+
+export type ProgressoExercicio = {
+  id: number
+  nome: string
+  dia_nome: string
+  dia_semana: number
+  pontos: PontoProgresso[]
+}
+
+export type Progresso = {
+  plano: { id: number; titulo: string } | null
+  exercicios: ProgressoExercicio[]
+}
+
 export type Params = {
   goal: string
   level: string
