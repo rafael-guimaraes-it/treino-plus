@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ReviewNoteLevel;
 use App\Enums\ReviewNoteType;
+use App\Exceptions\Ai\AiInvalidResponse;
 use App\Models\WorkoutPlan;
 
 /**
@@ -116,7 +117,7 @@ class PlanReviewer
         $resumo = is_string($resposta['summary'] ?? null) ? mb_substr(trim($resposta['summary']), 0, 240) : '';
 
         if (! $observacoes && $resumo === '') {
-            throw new \UnexpectedValueException('Resposta da IA sem conteúdo aproveitável.');
+            throw new AiInvalidResponse('Opinião sem conteúdo aproveitável: '.json_encode($resposta, JSON_UNESCAPED_UNICODE));
         }
 
         return ['summary' => $resumo, 'notes' => $observacoes];

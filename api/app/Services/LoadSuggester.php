@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\SuggestionSource;
+use App\Exceptions\Ai\AiException;
 use App\Models\SessionExercise;
 use App\Models\WorkoutSession;
 use Illuminate\Support\Facades\DB;
@@ -46,12 +47,13 @@ class LoadSuggester
             return null; // primeiro treino: não há o que sugerir ainda
         }
 
-        // 2) IA ajusta; qualquer falha cai na regra.
+        // 2) IA ajusta; se a IA falhar (cota, fora do ar, resposta ruim), fica a regra.
+        //    Bug no nosso código NÃO cai aqui: continua sendo erro 500, visível no log.
         $daIa = [];
         try {
             $daIa = $this->askAi($session, $historico, $base);
-        } catch (\Throwable $e) {
-            Log::warning('Sugestão de carga: IA indisponível, usando a regra', ['erro' => $e->getMessage()]);
+        } catch (AiException $e) {
+            report($e); // a regra cobre: a sugestão sai mesmo sem a IA
         }
 
         // 3) Grava: o que a IA sugeriu e passou na validação; o resto, a regra.

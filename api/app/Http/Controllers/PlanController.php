@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Enums\Equipment;
 use App\Enums\Goal;
 use App\Enums\Level;
+use App\Exceptions\Ai\AiException;
+use App\Exceptions\Ai\AiInvalidResponse;
 use App\Exceptions\PlanVersionConflict;
 use App\Http\Requests\ReviewPlanRequest;
 use App\Http\Requests\StorePlanRequest;
@@ -17,7 +19,6 @@ use App\Services\PlanReviewer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class PlanController extends Controller
@@ -42,27 +43,20 @@ class PlanController extends Controller
 
         $weekdays = collect($data['weekdays'])->map(fn ($d) => (int) $d)->sort()->values()->all();
 
-        // 2) Chama a IA. O erro detalhado vai pro log; o cliente recebe mensagem genérica
-        //    (o corpo cru da resposta do Gemini não é algo para expor no navegador).
-        try {
-            $plan = $gemini->generateJson($this->buildPrompt($data, $weekdays));
-        } catch (\Throwable $e) {
-            Log::error('Falha ao gerar plano com o Gemini', ['erro' => $e->getMessage()]);
-
-            return response()->json(['error' => 'Não foi possível gerar o treino agora. Tente novamente.'], 502);
-        }
+        // 2) Chama a IA. Sem try/catch aqui: se falhar, a AiException sobe e ela mesma vira
+        //    a resposta (render) e o log (report), com a mensagem do motivo certo
+        //    (cota, IA fora do ar, configuração). O detalhe técnico fica só no log.
+        $plan = $gemini->generateJson($this->buildPrompt($data, $weekdays));
 
         // 3) Valida a SAÍDA da IA antes de entregar ao front.
         $plan = $this->normalize($plan);
         $validator = Validator::make($plan, StorePlanRequest::planStructureRules());
 
         if ($validator->fails() || count($plan['days']) !== count($weekdays)) {
-            Log::warning('Gemini devolveu plano fora do formato', [
+            throw new AiInvalidResponse('Plano fora do formato: '.json_encode([
                 'erros' => $validator->errors()->all(),
                 'plan' => $plan,
-            ]);
-
-            return response()->json(['error' => 'A IA devolveu um treino em formato inesperado. Tente gerar de novo.'], 502);
+            ], JSON_UNESCAPED_UNICODE));
         }
 
         // 4) Associa cada dia de treino a um dia da semana, em ordem (Dia A → 1º dia escolhido).
@@ -127,12 +121,13 @@ class PlanController extends Controller
     {
         try {
             return response()->json($reviewer->review($plan, $request->validated()));
-        } catch (\Throwable $e) {
-            Log::warning('Opinião da IA sobre o plano falhou', ['erro' => $e->getMessage()]);
+        } catch (AiException $e) {
+            report($e); // registra como qualquer outra falha da IA
 
+            // Aqui o motivo ganha um complemento: a opinião é só conselho, salvar continua liberado.
             return response()->json([
-                'error' => 'A IA não conseguiu opinar agora. Você pode salvar mesmo assim.',
-            ], 502);
+                'error' => $e->userMessage().' Você pode salvar mesmo assim.',
+            ], $e->status());
         }
     }
 

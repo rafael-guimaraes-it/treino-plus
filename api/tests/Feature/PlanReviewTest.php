@@ -111,13 +111,13 @@ class PlanReviewTest extends TestCase
         $this->assertDatabaseHas('workout_plans', ['id' => $this->plano['id'], 'version' => 1]);
     }
 
-    public function test_falha_da_ia_responde_502_sem_bloquear_a_edicao(): void
+    public function test_falha_da_ia_diz_o_motivo_sem_bloquear_a_edicao(): void
     {
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response('quota', 429)]);
 
         $this->postJson("/api/plans/{$this->plano['id']}/review", $this->rascunho())
-            ->assertStatus(502)
-            ->assertJson(['error' => 'A IA não conseguiu opinar agora. Você pode salvar mesmo assim.']);
+            ->assertStatus(503)
+            ->assertJson(['error' => 'A IA atingiu o limite de uso por agora. Tente de novo mais tarde. Você pode salvar mesmo assim.']);
     }
 
     public function test_rascunho_invalido_nem_chama_a_ia(): void

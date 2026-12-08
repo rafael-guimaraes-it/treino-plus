@@ -56,7 +56,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const data = await resp.json().catch(() => ({}))
 
   if (!resp.ok) {
-    // "error" vem dos nossos 502; "message" e "errors", da validação do Laravel (422).
+    // "error" vem das falhas da IA (502/503, já com o motivo); "message" e "errors", da validação do Laravel (422).
     const campos = (data.errors ?? {}) as Record<string, string[]>
     const primeiro = Object.values(campos)[0]?.[0]
     const mensagem =
