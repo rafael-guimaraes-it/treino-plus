@@ -1,5 +1,7 @@
 # Treino+ 🏋️
 
+[![CI](https://github.com/rafael-guimaraes-it/treino-plus/actions/workflows/ci.yml/badge.svg)](https://github.com/rafael-guimaraes-it/treino-plus/actions/workflows/ci.yml)
+
 App full-stack de treino de academia com **IA**: gera o plano semanal a partir do seu objetivo, registra cada série no celular durante o treino, mostra a evolução de cada exercício e **sugere a carga do próximo treino** a partir do seu histórico. Alunos podem ter um **personal trainer**, que acompanha e ajusta os planos deles.
 
 > Projeto pessoal de portfólio · React + TypeScript · Laravel 13 · Google Gemini · 116 testes
@@ -202,6 +204,8 @@ php artisan test
 ```
 
 Os testes não chamam o Gemini de verdade: `Http::fake()` simula as respostas da IA e `Http::preventStrayRequests()` garante que nenhuma requisição real escape. O banco de teste é SQLite em memória, recriado a cada teste.
+
+A cada push, o **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda os testes e o Pint (estilo do PHP) no back, e o ESLint e o build de produção no front.
 
 ---
 

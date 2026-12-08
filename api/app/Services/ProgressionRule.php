@@ -17,7 +17,7 @@ class ProgressionRule
 {
     /**
      * @param  list<array{data: string, series: list<array{serie: int, carga_kg: ?float, reps: int}>}>  $treinos  mais recente primeiro
-     * @return array{carga_kg: float, reps: string, motivo: string}|null  null = sem base para sugerir carga
+     * @return array{carga_kg: float, reps: string, motivo: string}|null null = sem base para sugerir carga
      */
     public function suggest(array $treinos, string $repsPlanejadas, int $seriesPlanejadas): ?array
     {

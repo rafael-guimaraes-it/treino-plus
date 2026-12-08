@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Models\WorkoutPlan;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -95,7 +96,7 @@ class ActivePlanTest extends TestCase
         $this->salvarPlano('Meu');
 
         // Outra pessoa salva o primeiro plano dela: também vira ativo, sem mexer no meu.
-        $outra = \App\Models\User::factory()->create();
+        $outra = User::factory()->create();
         $this->actingAs($outra);
         $this->salvarPlano('Dela');
 

@@ -139,6 +139,7 @@ class LoadSuggester
 
             if (! $dentroDosLimites || ! $multiploDeMeio || ! $repsValidas) {
                 Log::info('Sugestão da IA descartada (fora dos limites)', ['id' => $id, 'sugestao' => $s, 'limites' => $limites]);
+
                 continue;
             }
 

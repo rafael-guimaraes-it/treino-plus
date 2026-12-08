@@ -49,6 +49,7 @@ class GeminiService
                 // Sleep do Laravel em vez de usleep(): nos testes, Sleep::fake()
                 // pula a espera e ainda deixa conferir que ela aconteceu.
                 Sleep::for(2)->seconds();
+
                 continue;
             }
 

@@ -1,0 +1,71 @@
+# Integração contínua: a cada push e pull request, roda os testes do back,
+# confere o estilo do PHP e garante que o front passa no lint e no build de produção.
+# (Foi a falta disto que deixou um build quebrado passar despercebido.)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api:
+    name: API (Laravel)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, sqlite3
+          coverage: none
+
+      - name: Cache do Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('api/composer.lock') }}
+
+      - name: Instalar dependências
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Preparar .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # Os testes não chamam o Gemini de verdade (Http::fake), então não há chave aqui.
+      - name: Estilo do código (Pint)
+        run: ./vendor/bin/pint --test
+
+      - name: Testes
+        run: php artisan test
+
+  web:
+    name: Web (React)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      # tsc -b + vite build: o mesmo build que vai para produção.
+      - name: Build de produção
+        run: npm run build
