@@ -7,6 +7,8 @@ use App\Http\Resources\WorkoutSessionResource;
 use App\Models\PlanDay;
 use App\Models\SessionExercise;
 use App\Models\WorkoutSession;
+use App\Services\Achievements;
+use App\Services\LoadSuggester;
 use App\Services\TrainingHistory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +21,10 @@ class SessionController extends Controller
     // consultas a mais para buscar o descanso e as séries (problema N+1).
     private const RELACOES = ['planDay', 'exercises.planExercise', 'exercises.performedSets'];
 
-    public function __construct(private TrainingHistory $history) {}
+    public function __construct(
+        private TrainingHistory $history,
+        private Achievements $achievements,
+    ) {}
 
     /**
      * Começa (ou retoma) o treino de um dia do plano numa data.
@@ -117,7 +122,7 @@ class SessionController extends Controller
             $exercise->markDoneIfAllSetsLogged();
         });
 
-        return new SessionExerciseResource($exercise->fresh(['planExercise', 'performedSets']));
+        return $this->exerciseResource($session, $exercise);
     }
 
     /** Apaga uma série registrada por engano. */
@@ -128,13 +133,53 @@ class SessionController extends Controller
             $exercise->unmarkDoneIfSetsMissing();
         });
 
-        return new SessionExerciseResource($exercise->fresh(['planExercise', 'performedSets']));
+        return $this->exerciseResource($session, $exercise);
+    }
+
+    /** Um exercício com as conquistas atualizadas (ex.: o recorde que a série acabou de bater). */
+    private function exerciseResource(WorkoutSession $session, SessionExercise $exercise): SessionExerciseResource
+    {
+        $exercise = $exercise->fresh(['planExercise', 'performedSets']);
+        $antes = $this->achievements->bestsBefore($session->loadMissing('exercises'))[$exercise->id] ?? null;
+
+        return (new SessionExerciseResource($exercise))
+            ->comConquistas($this->achievements->forExercise($exercise, $antes));
+    }
+
+    /**
+     * Sugere a carga de cada exercício (regra + IA). Sob demanda, e uma vez por sessão:
+     * se já existe sugestão, devolve a gravada sem chamar a IA — a não ser com refazer=true.
+     */
+    public function suggest(Request $request, WorkoutSession $session, LoadSuggester $suggester): JsonResponse
+    {
+        $request->validate(['refazer' => 'sometimes|boolean']);
+
+        $jaSugerido = $session->exercises()->whereNotNull('suggestion_source')->exists();
+
+        if (! $jaSugerido || $request->boolean('refazer')) {
+            $suggester->suggestFor($session);
+        }
+
+        return $this->sessionResource($session->refresh())->response();
     }
 
     private function sessionResource(WorkoutSession $session): WorkoutSessionResource
     {
         $session->load(self::RELACOES);
 
-        return new WorkoutSessionResource($session, $this->history->lastSetsBefore($session));
+        $antes = $this->achievements->bestsBefore($session);
+        $conquistas = $session->exercises
+            ->mapWithKeys(fn ($ex) => [$ex->id => $this->achievements->forExercise($ex, $antes[$ex->id] ?? null)])
+            ->all();
+
+        // Resumo só quando o treino está concluído (todos os exercícios feitos).
+        $concluido = $session->exercises->isNotEmpty() && $session->exercises->every('done');
+
+        return new WorkoutSessionResource(
+            $session,
+            $this->history->lastSetsBefore($session),
+            $conquistas,
+            $concluido ? $this->achievements->summary($session, $conquistas) : null,
+        );
     }
 }

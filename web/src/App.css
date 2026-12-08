@@ -459,6 +459,25 @@
 .ex-card.feito .ex-nome {
   color: #5eead4;
 }
+.botao.sugerir {
+  width: 100%;
+  margin-bottom: 14px;
+}
+.sugestao-carga {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 10px 0 0 40px;
+  padding: 8px 10px;
+  border-left: 2px solid #14b8a6;
+  background: #10221f;
+  border-radius: 0 8px 8px 0;
+  font-size: 0.85rem;
+  color: #c3c8d2;
+}
+.sugestao-carga strong {
+  color: #e7e9ee;
+}
 .ultimo-treino {
   margin: 8px 0 0 40px;
   font-size: 0.8rem;
@@ -691,8 +710,107 @@
   font-weight: 600;
 }
 
+/* Comemorações */
+.conquista {
+  margin: 8px 0 0 40px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #e7e9ee;
+}
+.aviso {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  width: min(92vw, 480px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #10221f;
+  border: 1px solid #14b8a6;
+  border-radius: 12px;
+  color: #e7e9ee;
+  font-size: 0.92rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  animation: aviso-entra 0.2s ease-out;
+  z-index: 10;
+}
+.aviso span {
+  flex: 1;
+}
+.aviso button {
+  background: none;
+  border: none;
+  color: #9aa0ad;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+@keyframes aviso-entra {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aviso {
+    animation: none;
+  }
+}
+.resumo-treino {
+  margin-bottom: 16px;
+  border-color: #14b8a6;
+}
+.resumo-treino h3 {
+  margin: 0 0 12px;
+  color: #5eead4;
+}
+.resumo-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.resumo-numeros div {
+  background: #0f1115;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.resumo-numeros dt {
+  font-size: 0.75rem;
+  color: #9aa0ad;
+}
+.resumo-numeros dd {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.resumo-linha {
+  margin: 4px 0;
+  font-size: 0.9rem;
+  color: #c3c8d2;
+}
+.destaque-linha {
+  color: #e7e9ee;
+  font-weight: 600;
+}
+
 @media (max-width: 560px) {
   .form {
     grid-template-columns: 1fr;
+  }
+  /* No celular a tabela de 4 colunas não cabia no card: menos respiro e fonte menor */
+  .card.dia {
+    padding: 16px 12px;
+  }
+  .dia table {
+    font-size: 0.85rem;
+  }
+  .dia th,
+  .dia td {
+    padding: 7px 4px;
+  }
+  .dia th {
+    font-size: 0.75rem;
   }
 }

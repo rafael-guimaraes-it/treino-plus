@@ -7,9 +7,17 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class WorkoutSessionResource extends JsonResource
 {
-    /** @param array<int, array> $ultimosTreinos séries do último treino, por id de session_exercise */
-    public function __construct($resource, private array $ultimosTreinos = [])
-    {
+    /**
+     * @param  array<int, array>  $ultimosTreinos  séries do último treino, por id de session_exercise
+     * @param  array<int, array>  $conquistas  recorde / pronto_pra_subir, por id de session_exercise
+     * @param  array|null  $resumo  só quando o treino está concluído
+     */
+    public function __construct(
+        $resource,
+        private array $ultimosTreinos = [],
+        private array $conquistas = [],
+        private ?array $resumo = null,
+    ) {
         parent::__construct($resource);
     }
 
@@ -25,7 +33,9 @@ class WorkoutSessionResource extends JsonResource
             'exercicios' => $this->whenLoaded('exercises', fn () => $this->exercises->map(
                 fn ($ex) => (new SessionExerciseResource($ex))
                     ->comUltimoTreino($this->ultimosTreinos[$ex->id] ?? null)
+                    ->comConquistas($this->conquistas[$ex->id] ?? [])
             )),
+            'resumo' => $this->resumo,
         ];
     }
 }

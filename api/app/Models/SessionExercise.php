@@ -8,11 +8,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SessionExercise extends Model
 {
-    protected $fillable = ['plan_exercise_id', 'position', 'name', 'sets', 'reps', 'done', 'done_at'];
+    protected $fillable = [
+        'plan_exercise_id', 'position', 'name', 'sets', 'reps', 'done', 'done_at',
+        'suggested_load_kg', 'suggested_reps', 'suggestion_reason', 'suggestion_source',
+    ];
 
     protected $casts = [
         'done' => 'boolean',
         'done_at' => 'datetime',
+        'suggested_load_kg' => 'float',
         'sets' => 'integer',
         'position' => 'integer',
     ];

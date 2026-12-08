@@ -18,13 +18,24 @@ class TrainingHistory
      * Para cada exercício da sessão, as séries da última vez que ele foi feito
      * ANTES da data dessa sessão.
      *
+     * @return array<int, array{data: string, series: array}> por id de session_exercise
+     */
+    public function lastSetsBefore(WorkoutSession $session): array
+    {
+        return array_map(fn ($treinos) => $treinos[0], $this->recentSetsBefore($session, 1));
+    }
+
+    /**
+     * Para cada exercício da sessão, os últimos $quantos treinos ANTES da data
+     * dessa sessão, do mais recente para o mais antigo.
+     *
      * Uma consulta só para todos os exercícios (em vez de uma por exercício,
      * o problema N+1). Liga pelo exercício do plano (plan_exercise_id): troca
      * de plano começa um histórico novo, mesmo com exercício de nome igual.
      *
-     * @return array<int, array{data: string, series: array}> por id de session_exercise
+     * @return array<int, list<array{data: string, series: array}>> por id de session_exercise
      */
-    public function lastSetsBefore(WorkoutSession $session): array
+    public function recentSetsBefore(WorkoutSession $session, int $quantos): array
     {
         $porExercicioDoPlano = $session->exercises
             ->whereNotNull('plan_exercise_id')
@@ -45,23 +56,23 @@ class TrainingHistory
 
         $resultado = [];
 
-        foreach ($linhas->groupBy('plan_exercise_id') as $planExerciseId => $series) {
-            $dataMaisRecente = $series->first()->date; // já vem ordenado da mais recente
+        foreach ($linhas->groupBy('plan_exercise_id') as $planExerciseId => $doExercicio) {
             $sessionExerciseId = $porExercicioDoPlano[$planExerciseId]->id;
 
-            $resultado[$sessionExerciseId] = [
-                'data' => $dataMaisRecente,
-                'series' => $series
-                    ->where('date', $dataMaisRecente)
-                    ->map(fn ($s) => [
+            $resultado[$sessionExerciseId] = $doExercicio
+                ->groupBy('date') // mantém a ordem: mais recente primeiro
+                ->take($quantos)
+                ->map(fn ($series, $data) => [
+                    'data' => $data,
+                    'series' => $series->map(fn ($s) => [
                         'serie' => (int) $s->set_number,
                         // consulta com join não passa pelos casts do model: converte aqui
                         'carga_kg' => $s->load_kg === null ? null : (float) $s->load_kg,
                         'reps' => (int) $s->reps,
-                    ])
-                    ->values()
-                    ->all(),
-            ];
+                    ])->values()->all(),
+                ])
+                ->values()
+                ->all();
         }
 
         return $resultado;

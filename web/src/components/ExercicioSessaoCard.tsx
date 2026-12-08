@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ExercicioSessao, SerieFeita } from '../types'
 import { mostrarCarga } from '../types'
+import { textoProntoPraSubir, textoRecorde } from '../mensagens'
 import { SerieLinha } from './SerieLinha'
 
 type Props = {
@@ -21,11 +22,16 @@ export function ExercicioSessaoCard({ ex, onMarcar, onSalvarSerie, onApagarSerie
   const maiorRegistrada = Math.max(0, ...ex.series_feitas.map((s) => s.serie))
   const totalLinhas = Math.min(30, Math.max(ex.series, maiorRegistrada) + extras)
 
-  // Sugestão para a série n: a última já salva nesta sessão antes dela (a carga
-  // costuma se repetir); senão, a mesma série do último treino; senão, a última dele.
+  // Valores pré-preenchidos da série n, em ordem de preferência:
+  // 1) a última já salva hoje antes dela (a carga costuma se repetir);
+  // 2) a sugestão de carga (IA ou regra), com o início da faixa de reps;
+  // 3) a mesma série do último treino; senão, a última dele.
   function sugestao(n: number): SerieFeita | undefined {
     const anterior = ex.series_feitas.filter((s) => s.serie < n).at(-1) // já vem ordenada
     if (anterior) return anterior
+    if (ex.sugestao) {
+      return { serie: n, carga_kg: ex.sugestao.carga_kg, reps: parseInt(ex.sugestao.reps, 10) }
+    }
     const ultimo = ex.ultimo_treino?.series
     return ultimo?.find((s) => s.serie === n) ?? ultimo?.at(-1)
   }
@@ -43,6 +49,21 @@ export function ExercicioSessaoCard({ ex, onMarcar, onSalvarSerie, onApagarSerie
           </span>
         </span>
       </label>
+
+      {/* Conquistas ficam no card (o aviso some; isto não) */}
+      {ex.recorde && <p className="conquista">{textoRecorde(ex.nome, ex.recorde)}</p>}
+      {ex.pronto_pra_subir && (
+        <p className="conquista">{textoProntoPraSubir(ex.nome, ex.pronto_pra_subir.carga_kg)}</p>
+      )}
+
+      {ex.sugestao && !ex.feito && (
+        <p className="sugestao-carga">
+          <strong>
+            {ex.sugestao.fonte === 'ia' ? '✨ IA sugere' : 'Sugestão'}: {mostrarCarga(ex.sugestao.carga_kg)} kg × {ex.sugestao.reps}
+          </strong>
+          <span>{ex.sugestao.motivo}</span>
+        </p>
+      )}
 
       {ex.ultimo_treino && (
         <p className="ultimo-treino">

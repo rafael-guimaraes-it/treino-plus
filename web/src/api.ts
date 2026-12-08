@@ -52,6 +52,13 @@ export const api = {
 
   buscarSessao: (id: number) => request<{ data: Sessao }>(`/sessions/${id}`).then((r) => r.data),
 
+  // Uma chamada à IA por sessão: pedir de novo devolve a sugestão gravada (refazer força).
+  sugerirCargas: (sessaoId: number, refazer = false) =>
+    request<{ data: Sessao }>(`/sessions/${sessaoId}/suggestions`, {
+      method: 'POST',
+      body: JSON.stringify({ refazer }),
+    }).then((r) => r.data),
+
   progresso: () => request<Progresso>('/progress'),
 
   // PUT: o número da série vai na URL, então reenviar a mesma série não duplica.

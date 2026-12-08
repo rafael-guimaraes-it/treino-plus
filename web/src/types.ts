@@ -46,8 +46,29 @@ export type ExercicioSessao = {
   descanso: string | null // vem do plano; null se o plano foi excluído
   feito: boolean
   series_feitas: SerieFeita[]
+  // Conquistas, calculadas no back a partir do histórico (null = nada a comemorar)
+  recorde: Recorde | null
+  pronto_pra_subir: { carga_kg: number } | null
+  // Sugestão de carga para hoje. fonte 'regra' = a IA estava indisponível ou saiu dos limites.
+  sugestao: { carga_kg: number; reps: string; motivo: string; fonte: 'ia' | 'regra' } | null
   // Só vem ao abrir a sessão (não ao salvar uma série): o front mantém o que já tinha.
   ultimo_treino?: { data: string; series: SerieFeita[] } | null
+}
+
+export type Recorde = {
+  tipo: 'carga' | '1rm' | 'reps' // maior carga · mais força estimada · mais reps sem carga
+  valor: number
+  anterior: number
+}
+
+// Só vem com o treino concluído.
+export type ResumoTreino = {
+  volume_kg: number
+  series: number
+  reps: number
+  recordes: (Recorde & { exercicio: string })[]
+  volume_vs_anterior_pct: number | null // vs o mesmo dia do plano no treino anterior
+  semanas_seguidas: number
 }
 
 export type Sessao = {
@@ -57,6 +78,7 @@ export type Sessao = {
   dia_nome: string
   data_sessao: string // YYYY-MM-DD
   exercicios: ExercicioSessao[]
+  resumo: ResumoTreino | null
 }
 
 // Evolução de um exercício: um ponto por treino realizado.

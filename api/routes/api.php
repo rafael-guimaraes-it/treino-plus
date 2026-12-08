@@ -18,6 +18,9 @@ Route::get('/sessions/{session}', [SessionController::class, 'show']);
 Route::patch('/sessions/{session}/exercises/{exercise}', [SessionController::class, 'updateExercise'])
     ->scopeBindings();
 
+// Sugestão de carga para os exercícios da sessão (regra + IA, uma vez por sessão).
+Route::post('/sessions/{session}/suggestions', [SessionController::class, 'suggest']);
+
 // Séries de um exercício da sessão. {number} = número da série (1, 2, 3...).
 Route::put('/sessions/{session}/exercises/{exercise}/sets/{number}', [SessionController::class, 'saveSet'])
     ->scopeBindings()->whereNumber('number');

@@ -12,6 +12,16 @@ class SessionExerciseResource extends JsonResource
 
     private bool $comUltimoTreino = false;
 
+    /** recorde / pronto_pra_subir deste exercício (Achievements::forExercise) */
+    private array $conquistas = [];
+
+    public function comConquistas(array $conquistas): static
+    {
+        $this->conquistas = $conquistas;
+
+        return $this;
+    }
+
     public function comUltimoTreino(?array $ultimo): static
     {
         $this->ultimoTreino = $ultimo;
@@ -35,6 +45,14 @@ class SessionExerciseResource extends JsonResource
                 'carga_kg' => $s->load_kg,
                 'reps' => $s->reps,
             ]),
+            'sugestao' => $this->suggestion_source ? [
+                'carga_kg' => $this->suggested_load_kg,
+                'reps' => $this->suggested_reps,
+                'motivo' => $this->suggestion_reason,
+                'fonte' => $this->suggestion_source, // 'ia' ou 'regra'
+            ] : null,
+            'recorde' => $this->conquistas['recorde'] ?? null,
+            'pronto_pra_subir' => $this->conquistas['pronto_pra_subir'] ?? null,
             // Só aparece na resposta da sessão inteira. Na resposta de salvar uma série
             // ele não muda, então o front mantém o que já tinha.
             ...($this->comUltimoTreino ? ['ultimo_treino' => $this->ultimoTreino] : []),
