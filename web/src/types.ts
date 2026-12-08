@@ -32,13 +32,22 @@ export type PlanoSalvo = Plano & {
 }
 
 // Uma sessão = o treino de um dia do plano numa data.
+export type SerieFeita = {
+  serie: number // 1, 2, 3...
+  carga_kg: number | null // null = peso do corpo
+  reps: number
+}
+
 export type ExercicioSessao = {
   id: number
   nome: string
-  series: number
-  repeticoes: string
+  series: number // séries planejadas
+  repeticoes: string // planejadas: "8-12"
   descanso: string | null // vem do plano; null se o plano foi excluído
   feito: boolean
+  series_feitas: SerieFeita[]
+  // Só vem ao abrir a sessão (não ao salvar uma série): o front mantém o que já tinha.
+  ultimo_treino?: { data: string; series: SerieFeita[] } | null
 }
 
 export type Sessao = {
@@ -94,3 +103,16 @@ export function formatarData(iso: string): string {
     month: 'long',
   })
 }
+
+// Carga como o brasileiro digita: "32,5" e "32.5" valem 32,5. Vazio = peso do corpo (null).
+// undefined = texto inválido.
+export function lerCarga(texto: string): number | null | undefined {
+  const limpo = texto.trim().replace(',', '.')
+  if (limpo === '') return null
+  const n = Number(limpo)
+  return Number.isFinite(n) && n >= 0 && n < 1000 ? n : undefined
+}
+
+// 32.5 → "32,5" (formato do Brasil nos campos e nos textos)
+export const mostrarCarga = (kg: number | null) =>
+  kg === null ? '' : kg.toLocaleString('pt-BR', { maximumFractionDigits: 2 })

@@ -2,19 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\SessionExerciseResource;
 use App\Http\Resources\WorkoutSessionResource;
 use App\Models\PlanDay;
 use App\Models\SessionExercise;
 use App\Models\WorkoutSession;
+use App\Services\TrainingHistory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class SessionController extends Controller
 {
     // Carregadas de uma vez (eager loading): sem isso, cada exercício faria
-    // uma consulta a mais para buscar o descanso no plano (problema N+1).
-    private const RELACOES = ['planDay', 'exercises.planExercise'];
+    // consultas a mais para buscar o descanso e as séries (problema N+1).
+    private const RELACOES = ['planDay', 'exercises.planExercise', 'exercises.performedSets'];
+
+    public function __construct(private TrainingHistory $history) {}
 
     /**
      * Começa (ou retoma) o treino de um dia do plano numa data.
@@ -55,14 +60,14 @@ class SessionController extends Controller
             return $session;
         });
 
-        return (new WorkoutSessionResource($session->load(self::RELACOES)))
+        return $this->sessionResource($session)
             ->response()
             ->setStatusCode($session->wasRecentlyCreated ? 201 : 200);
     }
 
     public function show(WorkoutSession $session): WorkoutSessionResource
     {
-        return new WorkoutSessionResource($session->load(self::RELACOES));
+        return $this->sessionResource($session);
     }
 
     /**
@@ -85,5 +90,51 @@ class SessionController extends Controller
             'id' => $exercise->id,
             'feito' => $exercise->done,
         ]);
+    }
+
+    /**
+     * Registra (ou corrige) uma série: PUT /sessions/{s}/exercises/{e}/sets/{numero}.
+     *
+     * PUT e não POST porque é idempotente: o número da série está na URL, então
+     * mandar de novo a mesma requisição (wifi ruim da academia, clique duplo)
+     * atualiza a mesma série em vez de criar uma duplicada.
+     */
+    public function saveSet(Request $request, WorkoutSession $session, SessionExercise $exercise, int $number): SessionExerciseResource
+    {
+        $data = $request->validate([
+            // null = peso do corpo. Até 999,99 kg cabe no decimal(6,2) da coluna.
+            'carga_kg' => 'present|nullable|numeric|min:0|max:999.99',
+            'reps' => 'required|integer|min:0|max:999',
+        ]);
+
+        abort_if($number < 1 || $number > 30, 404);
+
+        DB::transaction(function () use ($exercise, $number, $data) {
+            $exercise->performedSets()->updateOrCreate(
+                ['set_number' => $number],
+                ['load_kg' => $data['carga_kg'], 'reps' => $data['reps']],
+            );
+            $exercise->markDoneIfAllSetsLogged();
+        });
+
+        return new SessionExerciseResource($exercise->fresh(['planExercise', 'performedSets']));
+    }
+
+    /** Apaga uma série registrada por engano. */
+    public function deleteSet(WorkoutSession $session, SessionExercise $exercise, int $number): SessionExerciseResource
+    {
+        DB::transaction(function () use ($exercise, $number) {
+            $exercise->performedSets()->where('set_number', $number)->delete();
+            $exercise->unmarkDoneIfSetsMissing();
+        });
+
+        return new SessionExerciseResource($exercise->fresh(['planExercise', 'performedSets']));
+    }
+
+    private function sessionResource(WorkoutSession $session): WorkoutSessionResource
+    {
+        $session->load(self::RELACOES);
+
+        return new WorkoutSessionResource($session, $this->history->lastSetsBefore($session));
     }
 }

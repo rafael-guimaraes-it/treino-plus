@@ -16,3 +16,9 @@ Route::post('/plan-days/{day}/sessions', [SessionController::class, 'start']);
 Route::get('/sessions/{session}', [SessionController::class, 'show']);
 Route::patch('/sessions/{session}/exercises/{exercise}', [SessionController::class, 'updateExercise'])
     ->scopeBindings();
+
+// Séries de um exercício da sessão. {number} = número da série (1, 2, 3...).
+Route::put('/sessions/{session}/exercises/{exercise}/sets/{number}', [SessionController::class, 'saveSet'])
+    ->scopeBindings()->whereNumber('number');
+Route::delete('/sessions/{session}/exercises/{exercise}/sets/{number}', [SessionController::class, 'deleteSet'])
+    ->scopeBindings()->whereNumber('number');

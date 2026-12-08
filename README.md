@@ -18,14 +18,14 @@ Aplicação full-stack que monta e adapta treinos de academia com **IA**, com ag
 - **Meus treinos** — salve os planos gerados, abra e exclua depois (SQLite).
 - **Hoje** — a tela inicial mostra o treino do dia do plano em uso, a um toque de começar (ou o próximo treino, em dia de descanso).
 - **Plano em uso** — entre vários planos salvos, você escolhe qual está seguindo.
-- **Modo treino** — tela focada num dia só, pensada pro celular: marque cada exercício como feito; os checks ficam salvos (dá pra recarregar a página no meio do treino).
+- **Modo treino** — tela focada num dia só, pensada pro celular. Registre carga e reps de cada série; os campos já vêm preenchidos com a série anterior ou com o último treino, então na maioria das vezes é só tocar no ✓. Completou as séries, o exercício é marcado como feito.
 
 ### Roadmap
 
 - [x] Onboarding + geração do treino com IA
 - [x] Salvar o treino (persistência em banco) + dias da semana
 - [ ] Agenda de sessões (calendário)
-- [ ] Registro de treino realizado — ✅ sessão com check por exercício · ⏳ carga/reps
+- [x] Registro de treino realizado (carga/reps por série)
 - [ ] Acompanhamento de progresso
 - [ ] IA adaptar a progressão de carga com base no histórico
 
@@ -63,6 +63,8 @@ Endpoints:
 | POST | `/api/plan-days/{id}/sessions` | Começa ou retoma o treino de um dia numa data |
 | GET | `/api/sessions/{id}` | Sessão com os exercícios e o que já foi feito |
 | PATCH | `/api/sessions/{id}/exercises/{id}` | Marca/desmarca um exercício como feito |
+| PUT | `/api/sessions/{id}/exercises/{id}/sets/{n}` | Registra ou corrige a série *n* (carga e reps) |
+| DELETE | `/api/sessions/{id}/exercises/{id}/sets/{n}` | Apaga a série *n* |
 
 Telas (React Router):
 
@@ -79,7 +81,8 @@ Modelo de dados:
 ```
 workout_plans 1─N plan_days 1─N plan_exercises        (o plano: modelo que se repete)
                       │
-                      1─N workout_sessions 1─N session_exercises   (o que de fato foi feito, por data)
+                      1─N workout_sessions 1─N session_exercises 1─N session_sets
+                          (o que de fato foi feito, por data — até a carga e as reps de cada série)
 ```
 
 Decisões de projeto:
@@ -102,6 +105,10 @@ Decisões de projeto:
 - **Um único plano ativo, garantido pelo banco** — índice único *parcial* (`WHERE is_active = 1`): vários planos inativos, nunca dois ativos, mesmo se algo passar por fora do código.
 - **Telas com URL própria (React Router), não abas em estado** — voltar e F5 funcionam, e o modo treino sobrevive ao celular recarregar a página.
 - **Rascunho da revisão no `sessionStorage`** — um F5 antes de salvar não perde o treino gerado (nem a cota gasta).
+- **Registro por série, não por exercício** — a queda de reps entre as séries é o melhor sinal de que a carga está no limite; é esse dado que a IA vai usar para sugerir progressão.
+- **Salvar série é um `PUT` idempotente** — o número da série está na URL; reenviar (wifi ruim, clique duplo) atualiza a mesma série em vez de duplicar. Índice único no banco garante.
+- **"Último treino" numa consulta só** — o histórico de todos os exercícios da sessão vem numa query (não uma por exercício): a tela faz o mesmo número de consultas com 2 ou com 8 exercícios.
+- **Carga em `decimal`, não `float`** — 32,5 kg volta 32,5. No front, aceita vírgula ou ponto.
 - **Retry só em 503, nunca em 429** — 503 é sobrecarga momentânea; 429 é cota estourada, repetir só desperdiça.
 
 ### Limitações conhecidas

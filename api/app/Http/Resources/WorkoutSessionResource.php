@@ -7,6 +7,12 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class WorkoutSessionResource extends JsonResource
 {
+    /** @param array<int, array> $ultimosTreinos séries do último treino, por id de session_exercise */
+    public function __construct($resource, private array $ultimosTreinos = [])
+    {
+        parent::__construct($resource);
+    }
+
     public function toArray(Request $request): array
     {
         return [
@@ -16,15 +22,10 @@ class WorkoutSessionResource extends JsonResource
             'plano_id' => $this->planDay?->workout_plan_id,
             'dia_nome' => $this->day_name,
             'data_sessao' => $this->date, // "data" não pode: o Laravel usa "data" como embrulho da resposta
-            'exercicios' => $this->whenLoaded('exercises', fn () => $this->exercises->map(fn ($ex) => [
-                'id' => $ex->id,
-                'nome' => $ex->name,
-                'series' => $ex->sets,
-                'repeticoes' => $ex->reps,
-                // Descanso não entra no snapshot (não importa pro histórico): vem do plano, se ele ainda existir.
-                'descanso' => $ex->planExercise?->rest,
-                'feito' => $ex->done,
-            ])),
+            'exercicios' => $this->whenLoaded('exercises', fn () => $this->exercises->map(
+                fn ($ex) => (new SessionExerciseResource($ex))
+                    ->comUltimoTreino($this->ultimosTreinos[$ex->id] ?? null)
+            )),
         ];
     }
 }

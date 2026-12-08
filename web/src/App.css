@@ -421,17 +421,22 @@
   display: grid;
   gap: 10px;
 }
-.lista-sessao label {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px;
+.ex-card {
   background: #171a21;
   border: 1px solid #262b36;
   border-radius: 12px;
+  padding: 14px 16px;
+}
+.ex-card.feito {
+  border-color: #14b8a6;
+}
+.ex-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   cursor: pointer;
 }
-.lista-sessao input {
+.ex-cabecalho input {
   width: 26px;
   height: 26px;
   flex-shrink: 0;
@@ -450,13 +455,95 @@
   font-size: 0.85rem;
   color: #9aa0ad;
 }
-.lista-sessao li.feito label {
-  border-color: #14b8a6;
-  background: #10221f;
+.ex-card.feito .ex-nome {
+  color: #5eead4;
 }
-.lista-sessao li.feito .ex-nome {
+.ultimo-treino {
+  margin: 8px 0 0 40px;
+  font-size: 0.8rem;
+  color: #9aa0ad;
+}
+
+/* Séries */
+.series {
+  margin: 10px 0 0 40px;
+  display: grid;
+  gap: 6px;
+}
+.serie {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.serie-num {
+  width: 18px;
+  color: #9aa0ad;
+  font-size: 0.85rem;
+  text-align: right;
+}
+.serie input {
+  width: 64px;
+  background: #0f1115;
+  color: #e7e9ee;
+  border: 1px solid #333a47;
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 1rem; /* 16px: abaixo disso o iPhone dá zoom ao focar o campo */
+  text-align: center;
+}
+.serie-x {
+  color: #9aa0ad;
+  font-size: 0.85rem;
+}
+.serie-ok,
+.serie-apagar {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.serie-ok {
+  background: transparent;
+  border: 1px solid #14b8a6;
+  color: #5eead4;
+}
+.serie.registrada .serie-ok {
+  background: #14b8a6;
+  color: #04201c;
+}
+.serie input.sugerido {
+  color: #8b93a1; /* sugestão ainda não salva: cinza até tocar no ✓ */
+}
+.serie.registrada input {
+  border-color: #14b8a6;
+}
+.serie-apagar {
+  background: transparent;
+  border: none;
   color: #6b7280;
-  text-decoration: line-through;
+}
+.serie-ok:disabled,
+.serie-apagar:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.serie-erro {
+  width: 100%;
+  margin-left: 24px;
+  color: #fca5a5;
+  font-size: 0.8rem;
+}
+.serie-extra {
+  justify-self: start;
+  margin-left: 24px;
+  background: transparent;
+  border: none;
+  color: #5eead4;
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 4px 0;
 }
 
 @media (max-width: 560px) {
