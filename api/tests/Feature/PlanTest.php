@@ -115,7 +115,7 @@ class PlanTest extends TestCase
 
         $this->postJson('/api/plan/generate', [...$this->params(), 'weekdays' => [1, 3, 5]])
             ->assertStatus(502)
-            ->assertJson(['error' => 'A IA devolveu uma resposta fora do formato. Tente de novo.']);
+            ->assertJson(['message' => 'A IA devolveu uma resposta fora do formato. Tente de novo.']);
     }
 
     public function test_rejeita_resposta_da_ia_fora_do_formato(): void
@@ -146,7 +146,7 @@ class PlanTest extends TestCase
         $this->postJson('/api/plan/generate', [...$this->params(), 'weekdays' => [1]])
             ->assertStatus(503)
             // A mensagem diz o motivo (cota), mas o corpo cru do Gemini não vaza para o cliente.
-            ->assertExactJson(['error' => 'A IA atingiu o limite de uso por agora. Tente de novo mais tarde.']);
+            ->assertExactJson(['message' => 'A IA atingiu o limite de uso por agora. Tente de novo mais tarde.']);
 
         Http::assertSentCount(1); // sem retry em 429
     }
@@ -179,7 +179,7 @@ class PlanTest extends TestCase
 
         $this->postJson('/api/plan/generate', [...$this->params(), 'weekdays' => [1]])
             ->assertStatus(503)
-            ->assertJson(['error' => 'A IA está indisponível agora. Tente de novo em alguns minutos.']);
+            ->assertJson(['message' => 'A IA está indisponível agora. Tente de novo em alguns minutos.']);
 
         Http::assertSentCount(2); // 1 tentativa + 1 retry, e para
     }

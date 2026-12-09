@@ -56,7 +56,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const data = await resp.json().catch(() => ({}))
 
   if (!resp.ok) {
-    // "error" vem das falhas da IA (502/503, já com o motivo); "message" e "errors", da validação do Laravel (422).
+    // Todo erro da API vem com "message" (falha da IA, conflito, validação); a validação (422)
+    // traz também "errors", com a mensagem de cada campo, e a do primeiro campo é a mais útil.
     const campos = (data.errors ?? {}) as Record<string, string[]>
     const primeiro = Object.values(campos)[0]?.[0]
     const mensagem =
@@ -64,7 +65,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         ? 'Muitas tentativas. Espere um minuto e tente de novo.'
         : resp.status === 404
           ? 'Não encontrado.' // também para o que é de outro usuário: a API não diz se existe
-          : (data.error ?? primeiro ?? data.message ?? 'Erro inesperado.')
+          : (primeiro ?? data.message ?? 'Erro inesperado.')
     throw new ErroApi(mensagem, resp.status, campos, data)
   }
 

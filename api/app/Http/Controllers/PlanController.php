@@ -6,66 +6,36 @@ use App\Enums\Equipment;
 use App\Enums\Goal;
 use App\Enums\Level;
 use App\Exceptions\Ai\AiException;
-use App\Exceptions\Ai\AiInvalidResponse;
 use App\Exceptions\PlanVersionConflict;
+use App\Http\Requests\GeneratePlanRequest;
 use App\Http\Requests\ReviewPlanRequest;
 use App\Http\Requests\StorePlanRequest;
 use App\Http\Requests\UpdatePlanRequest;
 use App\Http\Resources\WorkoutPlanResource;
 use App\Models\WorkoutPlan;
-use App\Services\GeminiService;
 use App\Services\PlanEditor;
+use App\Services\PlanGenerator;
 use App\Services\PlanReviewer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Validator;
 
 class PlanController extends Controller
 {
-    private const DIAS_SEMANA = [
-        1 => 'segunda', 2 => 'terça', 3 => 'quarta', 4 => 'quinta',
-        5 => 'sexta', 6 => 'sábado', 7 => 'domingo',
-    ];
-
-    /**
-     * Gera um plano com a IA. NÃO grava nada: quem decide salvar é o usuário.
-     */
-    public function generate(Request $request, GeminiService $gemini): JsonResponse
+    /** Gera um plano com a IA. NÃO grava nada: quem decide salvar é o usuário. */
+    public function generate(GeneratePlanRequest $request, PlanGenerator $generator): JsonResponse
     {
-        // 1) Valida a entrada. "weekdays" substitui o antigo days_per_week:
-        //    a quantidade de dias passa a ser derivada dos dias escolhidos.
-        $data = $request->validate([
-            ...StorePlanRequest::paramRules(),
-            'weekdays' => 'required|array|min:1|max:7',
-            'weekdays.*' => 'required|integer|between:1,7|distinct',
-        ]);
+        $data = $request->validated();
 
-        $weekdays = collect($data['weekdays'])->map(fn ($d) => (int) $d)->sort()->values()->all();
-
-        // 2) Chama a IA. Sem try/catch aqui: se falhar, a AiException sobe e ela mesma vira
-        //    a resposta (render) e o log (report), com a mensagem do motivo certo
-        //    (cota, IA fora do ar, configuração). O detalhe técnico fica só no log.
-        $plan = $gemini->generateJson($this->buildPrompt($data, $weekdays));
-
-        // 3) Valida a SAÍDA da IA antes de entregar ao front.
-        $plan = $this->normalize($plan);
-        $validator = Validator::make($plan, StorePlanRequest::planStructureRules());
-
-        if ($validator->fails() || count($plan['days']) !== count($weekdays)) {
-            throw new AiInvalidResponse('Plano fora do formato: '.json_encode([
-                'erros' => $validator->errors()->all(),
-                'plan' => $plan,
-            ], JSON_UNESCAPED_UNICODE));
-        }
-
-        // 4) Associa cada dia de treino a um dia da semana, em ordem (Dia A → 1º dia escolhido).
-        //    Isso é feito no código, não pela IA: é regra determinística, não precisa de "criatividade".
-        foreach ($plan['days'] as $i => &$dia) {
-            $dia['weekday'] = $weekdays[$i];
-        }
-        unset($dia);
+        // Se a IA falhar, a AiException sobe e ela mesma vira a resposta (render) e o log (report),
+        // com a mensagem do motivo certo. O detalhe técnico fica só no log.
+        $plan = $generator->generate(
+            Goal::from($data['goal']),
+            Level::from($data['level']),
+            Equipment::from($data['equipment']),
+            $data['weekdays'],
+        );
 
         // Ainda não é um model (nada foi gravado), mas sai no mesmo envelope { data } de todo o resto.
         return JsonResource::make($plan)->response();
@@ -128,7 +98,7 @@ class PlanController extends Controller
 
             // Aqui o motivo ganha um complemento: a opinião é só conselho, salvar continua liberado.
             return response()->json([
-                'error' => $e->userMessage().' Você pode salvar mesmo assim.',
+                'message' => $e->userMessage().' Você pode salvar mesmo assim.',
             ], $e->status());
         }
     }
@@ -146,65 +116,5 @@ class PlanController extends Controller
         $plan->delete(); // dias e exercícios caem junto pelo cascadeOnDelete
 
         return response()->noContent();
-    }
-
-    /**
-     * Pequenas correções de tipo na saída da IA (ex.: "repeticoes": 10 em vez de "10").
-     * Barato de consertar aqui — e evita gastar cota gerando de novo por causa de um tipo.
-     */
-    private function normalize(array $plan): array
-    {
-        foreach ($plan['days'] ?? [] as $i => $dia) {
-            foreach ($dia['exercises'] ?? [] as $j => $ex) {
-                foreach (['reps', 'rest'] as $campo) {
-                    if (isset($ex[$campo]) && is_numeric($ex[$campo])) {
-                        $plan['days'][$i]['exercises'][$j][$campo] = (string) $ex[$campo];
-                    }
-                }
-            }
-        }
-
-        return $plan;
-    }
-
-    private function buildPrompt(array $data, array $weekdays): string
-    {
-        $dias = count($weekdays);
-        $nomes = implode(', ', array_map(fn ($d) => self::DIAS_SEMANA[$d], $weekdays));
-        // Para a IA vai o texto ("Hipertrofia (ganhar massa)"), não o código ("hypertrophy").
-        $objetivo = Goal::from($data['goal'])->label();
-        $nivel = Level::from($data['level'])->label();
-        $equipamento = Equipment::from($data['equipment'])->label();
-
-        return <<<PROMPT
-        Você é um personal trainer experiente. Monte um plano de treino semanal.
-
-        Parâmetros do aluno:
-        - Objetivo: {$objetivo}
-        - Nível: {$nivel}
-        - Equipamento disponível: {$equipamento}
-        - Dias de treino, em ordem: {$nomes} ({$dias} dias)
-
-        Responda SOMENTE com um JSON válido, exatamente neste formato:
-        {
-          "title": "título curto do plano",
-          "days": [
-            {
-              "name": "ex: Dia A - Peito e Tríceps",
-              "focus": "grupo(s) muscular(es) do dia",
-              "exercises": [
-                { "name": "nome do exercício", "sets": 4, "reps": "8-12", "rest": "60s" }
-              ]
-            }
-          ]
-        }
-
-        Regras:
-        - Gere exatamente {$dias} dias de treino, na mesma ordem dos dias da semana informados.
-        - Considere a recuperação muscular: em dias da semana consecutivos, evite treinar
-          o mesmo grupo muscular principal.
-        - Use apenas exercícios compatíveis com o equipamento informado.
-        - "sets" deve ser um número; "reps" e "rest" são textos.
-        PROMPT;
     }
 }

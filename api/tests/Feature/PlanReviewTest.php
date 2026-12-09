@@ -117,7 +117,7 @@ class PlanReviewTest extends TestCase
 
         $this->postJson("/api/plans/{$this->plano['id']}/review", $this->rascunho())
             ->assertStatus(503)
-            ->assertJson(['error' => 'A IA atingiu o limite de uso por agora. Tente de novo mais tarde. Você pode salvar mesmo assim.']);
+            ->assertJson(['message' => 'A IA atingiu o limite de uso por agora. Tente de novo mais tarde. Você pode salvar mesmo assim.']);
     }
 
     public function test_rascunho_invalido_nem_chama_a_ia(): void

@@ -40,7 +40,7 @@ class AiErrorsTest extends TestCase
 
         $this->gerar()
             ->assertStatus(503)
-            ->assertExactJson(['error' => 'A IA não está disponível neste servidor no momento.']);
+            ->assertExactJson(['message' => 'A IA não está disponível neste servidor no momento.']);
 
         // O detalhe técnico (o corpo do Gemini) vai só para o log, com nível "error".
         Log::shouldHaveReceived('log')
@@ -52,7 +52,7 @@ class AiErrorsTest extends TestCase
         config(['services.gemini.key' => null]);
         Http::fake();
 
-        $this->gerar()->assertStatus(503)->assertJson(['error' => 'A IA não está disponível neste servidor no momento.']);
+        $this->gerar()->assertStatus(503)->assertJson(['message' => 'A IA não está disponível neste servidor no momento.']);
 
         Http::assertNothingSent();
     }
@@ -63,7 +63,7 @@ class AiErrorsTest extends TestCase
 
         $this->gerar()
             ->assertStatus(503)
-            ->assertExactJson(['error' => 'A IA está indisponível agora. Tente de novo em alguns minutos.']);
+            ->assertExactJson(['message' => 'A IA está indisponível agora. Tente de novo em alguns minutos.']);
     }
 
     public function test_json_que_nao_e_objeto_e_resposta_invalida(): void
@@ -84,6 +84,6 @@ class AiErrorsTest extends TestCase
 
         $resposta = $this->gerar()->assertStatus(500);
 
-        $this->assertStringNotContainsString('IA', (string) $resposta->json('error'));
+        $this->assertStringNotContainsString('IA', (string) $resposta->json('message'));
     }
 }

@@ -39,6 +39,6 @@ abstract class AiException extends RuntimeException
     /** O Laravel chama isto quando a exceção chega até o fim sem ser capturada. */
     public function render(): JsonResponse
     {
-        return response()->json(['error' => $this->userMessage()], $this->status());
+        return response()->json(['message' => $this->userMessage()], $this->status());
     }
 }

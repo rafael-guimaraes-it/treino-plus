@@ -4,7 +4,7 @@
 
 App full-stack de treino de academia com **IA**: gera o plano semanal a partir do seu objetivo, registra cada série no celular durante o treino, mostra a evolução de cada exercício e **sugere a carga do próximo treino** a partir do seu histórico. Alunos podem ter um **personal trainer**, que acompanha e ajusta os planos deles.
 
-> Projeto pessoal de portfólio · React + TypeScript · Laravel 13 · Google Gemini · 125 testes
+> Projeto pessoal de portfólio · React + TypeScript · Laravel 13 · Google Gemini · 126 testes
 
 ![Demonstração do Treino+: modo treino com sugestão de carga da IA, recorde na hora e resumo do treino concluído](docs/treino-plus-demo.gif)
 
@@ -56,7 +56,7 @@ https://github.com/user-attachments/assets/e458c554-6126-42f7-a739-e83e2765dc05
 8. **Sem N+1.** A tela do treino faz o mesmo número de consultas com 2 ou com 8 exercícios (medido), e a lista de alunos calcula o último treino de todos numa consulta só.
 9. **Cada falha da IA tem nome.** Cota estourada, IA fora do ar, resposta fora do formato e chave errada são exceções diferentes, cada uma com a sua mensagem e o seu status. Não há `catch (\Throwable)` em volta da IA: um bug do código continua sendo bug (500), em vez de aparecer como "a IA falhou".
 10. **Contrato da API consistente.** Chaves e valores em inglês, toda resposta de sucesso no envelope `{ "data": ... }` (API Resources), e as opções do formulário vêm dos enums do PHP por `/api/options`: front e back não mantêm duas cópias da mesma lista.
-11. **125 testes** de feature e de unidade, com a IA simulada (`Http::fake()`): respostas fora do formato, salto absurdo de carga, cota estourada, timeout, chave inválida.
+11. **126 testes** de feature e de unidade, com a IA simulada (`Http::fake()`): respostas fora do formato, salto absurdo de carga, cota estourada, timeout, chave inválida.
 
 **O porquê de cada decisão está em [docs/DECISOES.md](docs/DECISOES.md)**: login e segurança, personal e aluno, IA, dados, comemorações e frontend.
 
@@ -115,7 +115,7 @@ Outras camadas (`api/app`):
 <details>
 <summary><b>Endpoints da API</b></summary>
 
-Toda resposta de sucesso vem em `{ "data": ... }`; erro vem em `{ "error": ... }` (falha da IA) ou `{ "message", "errors" }` (validação).
+Toda resposta de sucesso vem em `{ "data": ... }`. Todo erro vem em `{ "message": ... }`; a validação (422) traz também `"errors"`, com a mensagem de cada campo.
 
 | Método | Rota | O que faz |
 |---|---|---|

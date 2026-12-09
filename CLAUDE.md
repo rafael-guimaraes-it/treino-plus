@@ -25,7 +25,7 @@ npm run lint && npm run build
 ```
 
 ## Convenções já adotadas
-- Contrato da API em inglês; sucesso em `{ "data": ... }` via API Resources; erro da IA em `{ "error": ... }`, validação em `{ "message", "errors" }`.
+- Contrato da API em inglês; sucesso em `{ "data": ... }` via API Resources; todo erro em `{ "message": ... }` (a validação traz também `"errors"`).
 - Opções de formulário vêm dos enums do PHP por `/api/options`. Nada de lista duplicada no front.
 - Permissão declarada na rota (`->can(...)`) e conferida por policy. Sem permissão = 404.
 - Cada falha da IA é uma exceção própria em `app/Exceptions/Ai`. Sem `catch (\Throwable)` em volta da IA.
@@ -50,7 +50,6 @@ npm run lint && npm run build
 - Estados explícitos em toda tela: carregando, vazio, erro.
 
 ## Pendências conhecidas (refactor)
-- Mover `buildPrompt`/`normalize` do `PlanController` para um serviço `PlanGenerator`.
 - Testes no front (Vitest + Testing Library) e rodar no CI.
 - Buscar dados com TanStack Query em vez de `useEffect` + `useState`.
 - Nomes do código do front em inglês, como a API.
