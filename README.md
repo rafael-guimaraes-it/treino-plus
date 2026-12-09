@@ -243,6 +243,10 @@ A cada push, o **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflow
 
 ---
 
+## 👤 Autor
+
+Rafael Guimarães · [LinkedIn](https://www.linkedin.com/in/rafael-guimar%C3%A3es-944068308) · [GitHub](https://github.com/rafael-guimaraes-it)
+
 ## 📄 Licença
 
-Projeto de estudo/portfólio, livre para fins educacionais.
+[MIT](LICENSE)
